@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 商品合规审核官 · 人机协同工作台</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-title">AI 商品合规审核官</div>
+        <div class="brand-sub">多模态人机协同分流 · 视觉证据定位 · 安全回归治理</div>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="queue">1. 人机审核队列</button>
+      <button class="tab" data-tab="rules">2. SOP 与版本灰度</button>
+      <button class="tab" data-tab="roi">3. 评测与成本 ROI</button>
+      <button class="tab" data-tab="gate">4. Badcase 与防退化门槛</button>
+    </nav>
+    <div class="topbar-meta">
+      <span id="active-strategy-badge" class="pill pill-primary">活动策略: 加载中...</span>
+      <span id="reviewed-counter" class="pill pill-muted">人工复核: 0</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 全局 KPI 条 -->
+    <section id="kpi-strip" class="kpi-strip"></section>
+
+    <!-- 视图 1：人机协同审核队列 + Canvas 证据定位 -->
+    <section id="view-queue" class="view active">
+      <div class="toolbar">
+        <div class="filter-group">
+          <label>查看策略</label>
+          <select id="filter-strategy">
+            <option value="v1_hybrid">V1 增强版（SOP+工具+视觉定位）</option>
+            <option value="v0_naive">V0 朴素基线（展示未治理痛点）</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>分流队列</label>
+          <select id="filter-routing">
+            <option value="all">全部队列 (64)</option>
+            <option value="human_review">需人工复核 (ambiguous)</option>
+            <option value="auto_reject">自动驳回 (reject)</option>
+            <option value="auto_pass">自动放行 (pass)</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>规则筛选</label>
+          <select id="filter-rule">
+            <option value="all">全部规则</option>
+          </select>
+        </div>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="filter-badcase" />
+          仅看错判 Badcase
+        </label>
+        <div class="toolbar-right" id="queue-count"></div>
+      </div>
+
+      <div class="split-layout">
+        <div class="queue-list" id="queue-list"></div>
+        <div class="detail-pane" id="detail-pane">
+          <div class="empty-state">请从左侧审核队列选择一条商品记录查看视觉证据与推理链路</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 2：SOP 规则知识库与版本灰度 -->
+    <section id="view-rules" class="view">
+      <div id="version-diff-card" class="card"></div>
+      <div class="section-title">核心业务 SOP 知识库（12 个规则版本）</div>
+      <div id="rules-grid" class="rules-grid"></div>
+    </section>
+
+    <!-- 视图 3：评测与商业 ROI 看板 -->
+    <section id="view-roi" class="view">
+      <div class="card roi-control-card">
+        <div class="card-header">
+          <div>
+            <h3>商业成本-效果 ROI 实时测算器（按 1,000 单核算）</h3>
+            <p class="muted">拖动人工审核单价与 AI 推理单价，观察人机协同分流相对纯人工的真实降本幅度</p>
+          </div>
+        </div>
+        <div class="slider-row">
+          <div class="slider-box">
+            <label>纯人工单件复核成本：<strong id="val-human-cost">¥0.45</strong> / 单</label>
+            <input type="range" id="slider-human-cost" min="0.15" max="2.00" step="0.05" value="0.45" />
+          </div>
+          <div class="slider-box">
+            <label>V1 混合方案单件推理成本：<strong id="val-v1-cost">¥0.008</strong> / 单</label>
+            <input type="range" id="slider-v1-cost" min="0.001" max="0.050" step="0.001" value="0.008" />
+          </div>
+        </div>
+        <div id="roi-cards" class="roi-cards"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>分规则族准确率与机审率（V1 vs V0）</h3>
+          <div id="rule-breakdown-table"></div>
+        </div>
+        <div class="card">
+          <h3>视觉证据精确定位验证（IoU ≥ 0.5 + 防胡猜）</h3>
+          <div id="annotation-table"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 4：Badcase 归因与安全回归门槛 -->
+    <section id="view-gate" class="view">
+      <div class="two-col">
+        <div class="card">
+          <h3>Badcase 四维业务归因（V0 痛点 → V1 治理效果）</h3>
+          <div id="badcase-taxonomy-table"></div>
+        </div>
+        <div class="card">
+          <h3>安全迭代与防退化发布门槛（Regression Gate 实时演练）</h3>
+          <p class="muted">每次策略上线前必须过两道闸：① 规则原文红线审查；② 保护集零新增退化误差。任一不通过自动拦截并回滚。</p>
+          <div class="gate-actions">
+            <button class="btn btn-primary" data-gate="upgrade_v0_to_v1">演练 1：合法升级 V0 → V1（预期放行）</button>
+            <button class="btn btn-danger" data-gate="bad_r060_threshold">演练 2：越权给 R060 填 80mm（预期红线拦截）</button>
+            <button class="btn btn-warn" data-gate="regressive_patch">演练 3：激进放行遮挡件拉机审率（预期退化回滚）</button>
+          </div>
+          <div class="custom-proposal">
+            <select id="custom-rule-id">
+              <option value="R060">R060</option>
+              <option value="B001">B001</option>
+              <option value="R012">R012</option>
+            </select>
+            <input type="text" id="custom-proposal-text" placeholder="输入自定义策略建议，如：建议把 O与0等价 处理..." />
+            <button class="btn btn-secondary" id="btn-custom-gate">红线核查</button>
+          </div>
+          <div id="gate-result-box" class="gate-result-box"></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h3>发布与回滚审计历史（SQLite 持久化）</h3>
+            <div class="btn-group">
+              <button class="btn btn-sm btn-secondary" id="btn-rollback-v0">回滚至 V0 基线</button>
+              <button class="btn btn-sm btn-primary" id="btn-activate-v1">激活 V1 增强版</button>
+            </div>
+          </div>
+          <div id="release-history-list"></div>
+        </div>
+        <div class="card">
+          <h3>人工复核改判与 Badcase 回流记录（重启不丢失）</h3>
+          <div id="human-review-log"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/bbox_canvas.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

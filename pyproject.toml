@@ -24,3 +24,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["audit_copilot*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
