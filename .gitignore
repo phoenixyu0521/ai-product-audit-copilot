@@ -1,0 +1,19 @@
+# Python & 虚拟环境
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# 本地运行产物与缓存（可一键重跑生成）
+data/cache/
+data/audit_copilot.db
+data/audit_copilot.db-*
+eval_out/
+
+# 密钥绝不入库
+.env
+.env.*
+!.env.example

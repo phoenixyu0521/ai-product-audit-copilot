@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audit-copilot"
+version = "0.1.0"
+description = "多模态 AI 商品合规审核官 — 人机协同分流、视觉证据定位、Badcase 归因与安全回归迭代 MVP"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "rapidocr-onnxruntime>=1.4.0",
+    "pillow>=10.0.0",
+    "pydantic>=2.7.0",
+    "httpx>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["audit_copilot*"]
