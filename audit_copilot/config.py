@@ -44,7 +44,10 @@ def load_config(config_path: Path | None = None) -> dict[str, Any]:
 
 def get_dataset_paths(cfg: dict[str, Any] | None = None) -> dict[str, Path]:
     cfg = cfg or load_config()
-    root = Path(cfg["dataset_root"])
+    raw = cfg.get("dataset_root") or "data/o2_public"
+    root = Path(raw)
+    if not root.is_absolute():
+        root = (PROJECT_ROOT / root).resolve()
     return {
         "root": root,
         "rules_dir": root / "01_规则包",

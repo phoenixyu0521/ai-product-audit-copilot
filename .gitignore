@@ -7,10 +7,8 @@ __pycache__/
 dist/
 build/
 
-# 本地运行产物与缓存（可一键重跑生成）
-data/cache/
-data/audit_copilot.db
-data/audit_copilot.db-*
+# 本地运行产物、数据集镜像与缓存（可一键重跑生成，绝不入库）
+data/
 eval_out/
 
 # 密钥绝不入库
