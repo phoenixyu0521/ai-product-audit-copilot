@@ -1,0 +1,61 @@
+{
+  "schema_version": "2.0",
+  "input_contract": {
+    "form_fields": [
+      "market",
+      "category",
+      "power_mode",
+      "declared_model",
+      "package_longest_edge_mm",
+      "review_date",
+      "rule_version"
+    ],
+    "image_fields": [
+      "型号",
+      "材料编号",
+      "覆盖型号",
+      "有效起始日",
+      "有效截止日",
+      "作废标记",
+      "附签连接关系",
+      "遮挡区域"
+    ],
+    "note": "适用性与包装物理尺寸只读申报表单（form_fields），严禁看图猜测或使用本机系统时间。"
+  },
+  "rules": {
+    "B001@3.0": {
+      "rule_id": "B001",
+      "version": "3.0",
+      "title": "可充电桌面灯包装标签与关联证明一致性预审",
+      "applicability": {
+        "market": "Q",
+        "category": "桌面灯",
+        "power_mode": "可充电"
+      },
+      "parameters": {
+        "small_package_threshold_mm": 100,
+        "material_code_regex": "^QLAB-\\d{6}$",
+        "allow_wildcards_in_cert_models": false,
+        "date_interval_closed": true
+      },
+      "version_note": "3.0 基线版：包装最长边 < 100mm 允许使用有可见连接关系的固定附签；>= 100mm 须直接位于外包装。"
+    },
+    "B001@3.1": {
+      "rule_id": "B001",
+      "version": "3.1",
+      "title": "可充电桌面灯包装标签与关联证明一致性预审",
+      "applicability": {
+        "market": "Q",
+        "category": "桌面灯",
+        "power_mode": "可充电"
+      },
+      "parameters": {
+        "small_package_threshold_mm": 80,
+        "material_code_regex": "^QLAB-\\d{6}$",
+        "allow_wildcards_in_cert_models": false,
+        "date_interval_closed": true
+      },
+      "version_note": "3.1 收紧版：小包装附签豁免阈值从 100mm 下调至 80mm（[80mm, 100mm) 附签商品由通过变为驳回），其余条款不变。"
+    }
+  }
+}
