@@ -19,9 +19,15 @@ from typing import Any
 
 import cv2
 import numpy as np
-from PIL import Image
 
-from step1_ocr_audit import OCRLine, compare_model, nfkc_strip, normalize_model, quad_to_norm_xyxy
+from step1_ocr_audit import (
+    OCRLine,
+    compare_model,
+    load_image_exif_normalized,
+    nfkc_strip,
+    normalize_model,
+    quad_to_norm_xyxy,
+)
 
 DEFAULT_RULES_PATH = Path(__file__).resolve().parent / "rules.json"
 DECORATIVE_PREFIXES = ("包装资料", "证明文件", "档案", "运输记录", "批次备注", "练习资料")
@@ -175,7 +181,7 @@ def scan_material_image(
     """扫描单张图片，在入口即统一输出归一化 xyxy 坐标（契约 2）。"""
     from rapidocr_onnxruntime import RapidOCR
 
-    pil_img = Image.open(image_path).convert("RGB")
+    pil_img = load_image_exif_normalized(image_path)
     w, h = pil_img.size
     rgb = np.array(pil_img)
 
@@ -183,7 +189,10 @@ def scan_material_image(
     raw_res, _ = ocr(rgb)
     lines: list[OCRLine] = []
     for quad, text, score in raw_res or []:
-        bbox = quad_to_norm_xyxy(quad, w, h)
+        try:
+            bbox = quad_to_norm_xyxy(quad, w, h)
+        except ValueError:
+            continue
         clean = nfkc_strip(str(text))
         if not _is_decorative(clean, bbox):
             lines.append(OCRLine(text=clean, bbox=bbox, confidence=round(float(score), 4)))

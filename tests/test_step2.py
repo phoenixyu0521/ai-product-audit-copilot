@@ -104,6 +104,39 @@ def test_90mm_hang_tag_flips_verdict_between_v30_and_v31() -> None:
     assert r_31["reason_code"] == "carrier_threshold_violation"
 
 
+@pytest.mark.parametrize(
+    ("edge_mm", "expected_v30", "expected_v31"),
+    [
+        (79, "pass", "pass"),      # 严格 < 80mm：双版本均允许附签
+        (80, "pass", "reject"),    # 恰好 80mm（容差=0）：v3.0(<100) pass，v3.1(>=80) reject
+        (90, "pass", "reject"),    # [80, 100) 灰度区间：v3.0 pass，v3.1 reject
+        (100, "reject", "reject"), # 恰好 100mm（容差=0）：双版本均须外包装，附签 reject
+    ],
+)
+def test_exact_threshold_boundaries_80mm_and_100mm(
+    edge_mm: int, expected_v30: str, expected_v31: str
+) -> None:
+    """锁死 `< 阈值` 允许附签、`>= 阈值` 驳回（容差=0）的精确边界语义。"""
+    cfg = load_rules_config()
+    hang_tag_scans = _make_standard_scans(is_hang_tag=True, has_connector=True)
+
+    r_30 = audit_b001(_base_form(edge_mm=edge_mm), hang_tag_scans, cfg["rules"]["B001@3.0"])
+    r_31 = audit_b001(_base_form(edge_mm=edge_mm), hang_tag_scans, cfg["rules"]["B001@3.1"])
+
+    assert r_30["label"] == expected_v30
+    assert r_31["label"] == expected_v31
+    if expected_v30 == "reject":
+        assert r_30["reason_code"] == "carrier_threshold_violation"
+    if expected_v31 == "reject":
+        assert r_31["reason_code"] == "carrier_threshold_violation"
+
+    # 对比对照：100mm 直接印制在外包装（非附签）在两个版本下都必须 pass
+    if edge_mm == 100:
+        direct_scans = _make_standard_scans(is_hang_tag=False)
+        assert audit_b001(_base_form(edge_mm=100), direct_scans, cfg["rules"]["B001@3.0"])["label"] == "pass"
+        assert audit_b001(_base_form(edge_mm=100), direct_scans, cfg["rules"]["B001@3.1"])["label"] == "pass"
+
+
 def test_calendar_illegal_date_and_closed_interval_endpoint() -> None:
     cfg = load_rules_config()
 

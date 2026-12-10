@@ -34,11 +34,14 @@
       },
       "parameters": {
         "small_package_threshold_mm": 100,
+        "threshold_comparison": "strict_less_than",
+        "measurement_tolerance_mm": 0,
         "material_code_regex": "^QLAB-\\d{6}$",
         "allow_wildcards_in_cert_models": false,
         "date_interval_closed": true
       },
-      "version_note": "3.0 基线版：包装最长边 < 100mm 允许使用有可见连接关系的固定附签；>= 100mm 须直接位于外包装。"
+      "effective_policy": "simultaneous_explicit_selection",
+      "version_note": "3.0 基线版：申报包装最长边严格 < 100mm（容差=0，不从图测量）允许使用有可见连接关系的固定附签；>= 100mm 须直接位于外包装。与 3.1 同时公开，由任务/服务端显式指定版本。"
     },
     "B001@3.1": {
       "rule_id": "B001",
@@ -51,11 +54,14 @@
       },
       "parameters": {
         "small_package_threshold_mm": 80,
+        "threshold_comparison": "strict_less_than",
+        "measurement_tolerance_mm": 0,
         "material_code_regex": "^QLAB-\\d{6}$",
         "allow_wildcards_in_cert_models": false,
         "date_interval_closed": true
       },
-      "version_note": "3.1 收紧版：小包装附签豁免阈值从 100mm 下调至 80mm（[80mm, 100mm) 附签商品由通过变为驳回），其余条款不变。"
+      "effective_policy": "simultaneous_explicit_selection",
+      "version_note": "3.1 收紧版：小包装附签豁免阈值从 100mm 下调至 80mm（严格 < 80mm 允许，>= 80mm 须在外包装，容差=0；受影响精确区间为 [80mm, 100mm)），与 3.0 同时公开，由任务/服务端显式指定版本。"
     }
   }
 }
