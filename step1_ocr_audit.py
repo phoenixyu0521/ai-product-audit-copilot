@@ -1,7 +1,8 @@
-"""Step 1：最小单图 OCR 预审脚本（确立坐标归一化契约 + 型号四级比对顺序）。
+"""Step 1：最小单图 OCR 预审脚本（确立坐标归一化契约 + EXIF 归一 + 型号四级比对顺序）。
 
 核心契约（供后续 Step 2–4 全链路复用）：
-1. 坐标契约：OCR 入口即把像素四点框转换为归一化 [x1, y1, x2, y2]（0~1，左上角为原点）
+1. 图像与坐标契约：读图入口先执行 EXIF 方向归一化，再把像素四点框转换为归一化 [x1, y1, x2, y2]（0~1，左上角为原点）；
+   越界坐标裁剪至 [0, 1]，退化/无效框显式拒收。
 2. 型号四级比对：
    ① 精确匹配 -> pass
    ② 归一化匹配（NFKC + 忽略大小写/空格/连字符，不含 O/0、I/1）-> pass
@@ -18,8 +19,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageOps
 
+# 初始未校准经验阈值（仅作启发式分流信号，OCR 置信度不等同于物理印刷清晰度；
+# 待 Step 3 在 dev 集统计清晰/模糊样本置信度分布后校准）
 CONFUSABLE_CONFIDENCE_THRESHOLD = 0.90
 
 
@@ -46,14 +50,32 @@ def _collapse_confusables(norm_model: str) -> str:
     return norm_model.replace("o", "0").replace("i", "1").replace("l", "1")
 
 
+def load_image_exif_normalized(image_path: Path) -> Image.Image:
+    """按 EXIF Orientation 纠正图像方向并转为 RGB，避免旋转图导致 OCR 与展示坐标系错位。"""
+    with Image.open(image_path) as img:
+        normalized = ImageOps.exif_transpose(img)
+        return normalized.convert("RGB")
+
+
 def quad_to_norm_xyxy(quad: list[list[float]], img_w: int, img_h: int) -> list[float]:
-    """把 OCR 输出的像素四点框转换为归一化 [x1, y1, x2, y2]（0~1）。"""
-    xs = [pt[0] for pt in quad]
-    ys = [pt[1] for pt in quad]
+    """把 OCR 输出的像素四点框转换为归一化 [x1, y1, x2, y2]（0~1）。
+
+    - 越界坐标安全裁剪至 [0.0, 1.0]；
+    - 图片尺寸非法、点集不足、或裁剪后退化为无效框（x2 <= x1 或 y2 <= y1）时显式抛 ValueError。
+    """
+    if img_w <= 0 or img_h <= 0:
+        raise ValueError(f"Invalid image dimensions: ({img_w}, {img_h})")
+    if not quad or len(quad) < 2:
+        raise ValueError("Invalid quad: expected at least 2 points")
+
+    xs = [float(pt[0]) for pt in quad]
+    ys = [float(pt[1]) for pt in quad]
     x1 = max(0.0, min(1.0, min(xs) / img_w))
     y1 = max(0.0, min(1.0, min(ys) / img_h))
     x2 = max(0.0, min(1.0, max(xs) / img_w))
     y2 = max(0.0, min(1.0, max(ys) / img_h))
+    if x2 <= x1 or y2 <= y1:
+        raise ValueError(f"Degenerate or out-of-bounds bbox after clamping: {[x1, y1, x2, y2]}")
     return [round(x1, 6), round(y1, 6), round(x2, 6), round(y2, 6)]
 
 
@@ -91,20 +113,25 @@ def compare_model(found: str, declared: str, ocr_confidence: float = 1.0) -> tup
 
 
 def extract_ocr_lines(image_path: Path) -> list[OCRLine]:
-    """运行本地 CPU RapidOCR，并在入口统一输出归一化 xyxy 坐标。"""
+    """运行本地 CPU RapidOCR：先做 EXIF 方向归一化，并在入口统一输出合法归一化 xyxy 坐标。"""
     from rapidocr_onnxruntime import RapidOCR
 
-    with Image.open(image_path) as img:
-        img_w, img_h = img.size
+    pil_img = load_image_exif_normalized(image_path)
+    img_w, img_h = pil_img.size
+    rgb = np.array(pil_img)
 
     ocr = RapidOCR()
-    results, _ = ocr(str(image_path))
+    results, _ = ocr(rgb)
     lines: list[OCRLine] = []
     for quad, text, score in results or []:
+        try:
+            bbox = quad_to_norm_xyxy(quad, img_w, img_h)
+        except ValueError:
+            continue
         lines.append(
             OCRLine(
                 text=nfkc_strip(str(text)),
-                bbox=quad_to_norm_xyxy(quad, img_w, img_h),
+                bbox=bbox,
                 confidence=round(float(score), 4),
             )
         )
