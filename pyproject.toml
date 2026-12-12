@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "audit-copilot"
-version = "0.2.0"
+version = "0.3.0"
 description = "包装标签一致性预审助手 — 多模态人机协同、视觉证据定位与防退化回归治理"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -22,7 +22,16 @@ dev = [
 ]
 
 [tool.setuptools]
-py-modules = ["step1_ocr_audit", "audit_engine"]
+py-modules = [
+  "step1_ocr_audit",
+  "audit_engine",
+  "advanced_rules",
+  "eval_split",
+  "eval_metrics",
+  "regression_gate",
+  "vlm_client",
+  "run_step3_eval",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
