@@ -26,6 +26,18 @@ from PIL import Image, ImageOps
 # 待 Step 3 在 dev 集统计清晰/模糊样本置信度分布后校准）
 CONFUSABLE_CONFIDENCE_THRESHOLD = 0.90
 
+_OCR_INSTANCE: Any = None
+
+
+def get_ocr_engine() -> Any:
+    """模块级 RapidOCR 单例，避免每张图重复初始化 ONNX 会话。"""
+    global _OCR_INSTANCE
+    if _OCR_INSTANCE is None:
+        from rapidocr_onnxruntime import RapidOCR
+
+        _OCR_INSTANCE = RapidOCR()
+    return _OCR_INSTANCE
+
 
 @dataclass(frozen=True)
 class OCRLine:
@@ -114,13 +126,11 @@ def compare_model(found: str, declared: str, ocr_confidence: float = 1.0) -> tup
 
 def extract_ocr_lines(image_path: Path) -> list[OCRLine]:
     """运行本地 CPU RapidOCR：先做 EXIF 方向归一化，并在入口统一输出合法归一化 xyxy 坐标。"""
-    from rapidocr_onnxruntime import RapidOCR
-
     pil_img = load_image_exif_normalized(image_path)
     img_w, img_h = pil_img.size
     rgb = np.array(pil_img)
 
-    ocr = RapidOCR()
+    ocr = get_ocr_engine()
     results, _ = ocr(rgb)
     lines: list[OCRLine] = []
     for quad, text, score in results or []:
