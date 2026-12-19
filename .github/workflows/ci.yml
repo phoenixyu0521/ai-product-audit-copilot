@@ -19,6 +19,9 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
+      - name: Install CJK font for fallback demo OCR test
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-wqy-zenhei
+
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip

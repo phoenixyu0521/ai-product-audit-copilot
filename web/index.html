@@ -136,7 +136,7 @@
           <button type="submit" class="btn btn-primary btn-block" id="btn-submit">
             开始审核
           </button>
-          <p class="privacy-note">仅绑定本机 127.0.0.1；上传图片按 UUID 存 local 并在 7 天后清理。</p>
+          <p class="privacy-note">仅绑定本机 127.0.0.1；上传图片按 UUID 存本地，并在服务启动时自动清理超过 7 天的文件。</p>
         </div>
       </form>
     </aside>
@@ -337,7 +337,7 @@
             <th>最长边 (mm)</th>
             <th>是否附签</th>
             <th>原保存版本 / 结论</th>
-            <th>预览影响</th>
+            <th>对比基线 100mm → 预览阈值</th>
           </tr>
         </thead>
         <tbody id="cf-tbody">

@@ -279,7 +279,7 @@ def compute_roi_sensitivity(
         "pricing_date": pricing_date,
         "disclaimer": "机审率 60%-90% 与人工单价 ¥0.30-0.80/单 均为情景假设（Scenario Assumptions），不代表真实业务预测值。",
         "assumptions": {
-            "human_cost_basis": "按审核岗综合人力时薪 ¥25-45/小时 ÷ 每小时处理 50-85 单折算（¥0.30-0.80/单）",
+            "human_cost_basis": "按审核岗综合人力时薪 ¥25–45/小时 ÷ 每小时处理 50–85 单（理论区间约 ¥0.29–¥0.90/单，情景矩阵取整截断为 ¥0.30–¥0.80/单档位）",
             "cpu_cost_per_unit_cny": cpu_cost_per_unit,
             "vlm_cost_per_call_cny": vlm_cost_per_call,
             "vlm_cost_basis": "主流视觉模型单次图文调用（~1.5k 输入 + 200 输出 token）公开 API 估算价",

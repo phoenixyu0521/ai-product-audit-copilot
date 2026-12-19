@@ -141,6 +141,49 @@ def test_demo_preset_end_to_end_and_threshold_preview(tmp_path: Path) -> None:
     assert run["run_id"] in pv["affected_run_ids"]
 
 
+def test_fallback_demo_real_ocr_end_to_end(tmp_path: Path) -> None:
+    """无 O2 数据集且无 Mock OCR 时，兜底示例必须跑通 pass_standard=pass / 90mm@3.0=pass / 90mm@3.1=reject。"""
+    app = create_app(
+        db_path=tmp_path / "t.db",
+        upload_dir=tmp_path / "uploads",
+        scan_fn=None,
+        o2_dev_dir=tmp_path / "no_o2_here",
+    )
+    client = TestClient(app)
+    ds = client.get("/api/demo-samples").json()
+    assert ds["source"] == "synthetic_fallback"
+    presets = {p["preset_id"]: p for p in ds["presets"]}
+
+    def _run(preset_id: str, rule_version: str) -> dict:
+        preset = presets[preset_id]
+        pkg_png = client.get(preset["package_image_url"]).content
+        cert_png = client.get(preset["certificate_image_url"]).content
+        form = {**{k: str(v) for k, v in preset["form"].items()}, "rule_version": rule_version}
+        res = client.post(
+            "/api/audit",
+            data=form,
+            files={
+                "package_image": ("pkg.png", pkg_png, "image/png"),
+                "certificate_image": ("cert.png", cert_png, "image/png"),
+            },
+        )
+        assert res.status_code == 200
+        return res.json()
+
+    r_pass = _run("pass_standard", "3.0")
+    assert r_pass["label"] == "pass"
+    assert r_pass["is_hang_tag"] is False
+
+    r_90_v30 = _run("hangtag_90mm_v30_pass", "3.0")
+    assert r_90_v30["label"] == "pass"
+    assert r_90_v30["is_hang_tag"] is True
+    assert r_90_v30["has_tag_connector"] is True
+
+    r_90_v31 = _run("hangtag_90mm_v30_pass", "3.1")
+    assert r_90_v31["label"] == "reject"
+    assert r_90_v31["reason_code"] == "carrier_threshold_violation"
+
+
 @pytest.mark.skipif(
     not Path("data/o2_public/03_公开开发集/inputs/audit_inputs.jsonl").exists(),
     reason="本地 O2 数据包不存在（CI 环境跳过）",

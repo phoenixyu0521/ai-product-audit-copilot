@@ -15,6 +15,7 @@ import datetime as dt
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import time
@@ -25,7 +26,7 @@ from typing import Any, Callable, Literal
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-from PIL import Image, ImageDraw, UnidentifiedImageError
+from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
 from audit_engine import (
@@ -85,32 +86,71 @@ DEMO_PRESETS: dict[str, dict[str, Any]] = {
 DEMO_ROLE_MAP = {"package": ("package_photos", "tag_photos"), "certificate": ("certificate_pages",)}
 
 
+_CJK_FONT_CANDIDATES: tuple[str, ...] = (
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\simhei.ttf",
+    r"C:\Windows\Fonts\simsun.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+    "/System/Library/Fonts/PingFang.ttc",
+    "/System/Library/Fonts/STHeiti Light.ttc",
+)
+
+
+def _find_cjk_font_path() -> str | None:
+    for candidate in _CJK_FONT_CANDIDATES:
+        if Path(candidate).is_file():
+            return candidate
+    return None
+
+
+def _load_demo_font(size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont:
+    font_path = _find_cjk_font_path()
+    if font_path is not None:
+        return ImageFont.truetype(font_path, size=size)
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:
+        return ImageFont.load_default()
+
+
 def _render_fallback_demo_png(preset_id: str, role: str) -> bytes:
-    """当本地未放置 O2 数据集时，生成轻量占位 PNG（供 CI 与无数据集环境演示）。"""
-    img = Image.new("RGB", (720, 480), color=(244, 246, 250))
+    """当本地未放置 O2 数据集时，生成高对比大字号占位 PNG（供无数据集环境直接跑通 OCR + 规则引擎）。"""
+    img = Image.new("RGB", (960, 640), color=(244, 246, 250))
     draw = ImageDraw.Draw(img)
-    draw.rectangle([28, 28, 692, 452], outline=(180, 190, 210), width=3)
+    font_title = _load_demo_font(26)
+    font_body = _load_demo_font(28)
+    font_sub = _load_demo_font(22)
+
+    draw.rectangle([28, 28, 932, 612], outline=(140, 155, 180), width=3)
     if role == "package":
-        draw.rectangle([64, 72, 656, 408], fill=(255, 255, 255), outline=(140, 155, 180), width=2)
         if preset_id == "hangtag_90mm_v30_pass":
-            draw.rectangle([86, 120, 270, 360], fill=(247, 249, 251), outline=(100, 116, 139), width=2)
-            draw.line([270, 240, 340, 240], fill=(30, 64, 175), width=4)
-            draw.rectangle([340, 135, 628, 345], fill=(255, 255, 255), outline=(30, 64, 175), width=2)
-            draw.text((120, 230), "OUTER BOX 90mm", fill=(30, 41, 59))
-            draw.text((366, 180), "MODEL: EDU-753", fill=(15, 23, 42))
-            draw.text((366, 230), "CODE: QLAB-753826", fill=(15, 23, 42))
-            draw.text((366, 280), "HANG TAG DEMO", fill=(100, 116, 139))
+            # 保持底色为 (244, 246, 250)，使右侧白色附签框成为独立标签并可检测间隙连接线
+            draw.rectangle([64, 130, 310, 500], fill=(235, 240, 248), outline=(71, 85, 105), width=3)
+            draw.text((132, 275), "外包装", fill=(15, 23, 42), font=font_body)
+            draw.text((140, 330), "90mm", fill=(71, 85, 105), font=font_sub)
+
+            draw.line([310, 315, 420, 315], fill=(30, 64, 175), width=6)
+
+            draw.rectangle([420, 150, 900, 480], fill=(255, 255, 255), outline=(30, 64, 175), width=3)
+            draw.text((456, 200), "固定附签示例", fill=(30, 64, 175), font=font_title)
+            draw.text((456, 275), "型号：EDU-753", fill=(15, 23, 42), font=font_body)
+            draw.text((456, 345), "材料编号：QLAB-753826", fill=(15, 23, 42), font=font_body)
         else:
-            draw.text((110, 150), "PACKAGE LABEL DEMO (150mm)", fill=(30, 64, 175))
-            draw.text((110, 210), "MODEL: EDU-753", fill=(15, 23, 42))
-            draw.text((110, 260), "CODE: QLAB-753826", fill=(15, 23, 42))
+            draw.rectangle([64, 110, 896, 530], fill=(255, 255, 255), outline=(140, 155, 180), width=3)
+            draw.text((120, 185), "包装标签示例（150mm）", fill=(30, 64, 175), font=font_title)
+            draw.text((120, 285), "型号：EDU-753", fill=(15, 23, 42), font=font_body)
+            draw.text((120, 365), "材料编号：QLAB-753826", fill=(15, 23, 42), font=font_body)
     else:
-        draw.rectangle([64, 72, 656, 408], fill=(255, 255, 255), outline=(140, 155, 180), width=2)
-        draw.text((110, 130), "CERTIFICATE DEMO", fill=(30, 64, 175))
-        draw.text((110, 190), "CODE: QLAB-753826", fill=(15, 23, 42))
-        draw.text((110, 235), "MODELS: EDU-753", fill=(15, 23, 42))
-        draw.text((110, 280), "START: 2029-01-01", fill=(15, 23, 42))
-        draw.text((110, 325), "END: 2029-07-12", fill=(15, 23, 42))
+        draw.rectangle([64, 100, 896, 540], fill=(255, 255, 255), outline=(140, 155, 180), width=3)
+        draw.text((120, 150), "证明文件示例", fill=(30, 64, 175), font=font_title)
+        draw.text((120, 230), "材料编号：QLAB-753826", fill=(15, 23, 42), font=font_body)
+        draw.text((120, 300), "覆盖型号：EDU-753", fill=(15, 23, 42), font=font_body)
+        draw.text((120, 370), "有效起始日：2029-01-01", fill=(15, 23, 42), font=font_body)
+        draw.text((120, 440), "有效截止日：2029-07-12", fill=(15, 23, 42), font=font_body)
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
@@ -141,17 +181,19 @@ def resolve_default_upload_dir() -> Path:
     return Path(env_val) if env_val else DEFAULT_UPLOAD_DIR
 
 
+def resolve_default_o2_dev_dir() -> Path:
+    env_val = os.environ.get("AUDIT_DATASET_ROOT", "").strip()
+    if env_val:
+        return Path(env_val) / "03_公开开发集"
+    return DEFAULT_O2_DEV_DIR
+
+
 def compute_rules_sha256(rules_path: Path) -> str:
     return hashlib.sha256(rules_path.read_bytes()).hexdigest()
 
 
-def validate_and_save_upload(
-    data: bytes,
-    upload_dir: Path,
-    role: str,
-    retention_days: int = DEFAULT_RETENTION_DAYS,
-) -> tuple[dict[str, Any], Path]:
-    """校验上传字节流的真实图片格式与大小上限，以 UUID 安全落盘。"""
+def validate_upload_bytes(data: bytes, role: str) -> str:
+    """校验上传字节流的真实图片格式与大小上限，返回标准化格式名（如 PNG/JPEG/WEBP）。"""
     if not data:
         raise HTTPException(status_code=400, detail=f"{role} 文件为空")
     if len(data) > MAX_UPLOAD_BYTES:
@@ -173,7 +215,17 @@ def validate_and_save_upload(
         raise
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=f"{role} 不是有效的图片文件") from exc
+    return img_format
 
+
+def save_validated_upload(
+    data: bytes,
+    img_format: str,
+    upload_dir: Path,
+    role: str,
+    retention_days: int = DEFAULT_RETENTION_DAYS,
+) -> tuple[dict[str, Any], Path]:
+    """将已验真的图片字节流以随机 UUID 文件名落盘。"""
     upload_dir.mkdir(parents=True, exist_ok=True)
     ext = ALLOWED_IMAGE_FORMATS[img_format]
     file_uuid = uuid.uuid4().hex
@@ -197,6 +249,17 @@ def validate_and_save_upload(
         "retention_expires_at": expires_at,
     }
     return meta, abs_path
+
+
+def validate_and_save_upload(
+    data: bytes,
+    upload_dir: Path,
+    role: str,
+    retention_days: int = DEFAULT_RETENTION_DAYS,
+) -> tuple[dict[str, Any], Path]:
+    """校验上传字节流的真实图片格式与大小上限，以 UUID 安全落盘。"""
+    img_format = validate_upload_bytes(data, role=role)
+    return save_validated_upload(data, img_format, upload_dir, role=role, retention_days=retention_days)
 
 
 def cleanup_expired_uploads(
@@ -241,7 +304,7 @@ def create_app(
     effective_rules_path = Path(rules_path)
     effective_scan_fn: ScanFn = scan_fn or scan_material_image
     effective_web_dir = Path(web_dir) if web_dir is not None else DEFAULT_WEB_DIR
-    effective_o2_dev_dir = Path(o2_dev_dir) if o2_dev_dir is not None else DEFAULT_O2_DEV_DIR
+    effective_o2_dev_dir = Path(o2_dev_dir) if o2_dev_dir is not None else resolve_default_o2_dev_dir()
 
     audit_db = AuditDB(effective_db_path)
     effective_upload_dir.mkdir(parents=True, exist_ok=True)
@@ -249,7 +312,7 @@ def create_app(
 
     app = FastAPI(
         title="包装标签一致性预审助手 API",
-        version="0.5.0",
+        version="1.0.0",
         description="辅助人工预审（不构成合规判定）；默认仅绑定 127.0.0.1 本机使用。",
     )
 
@@ -357,27 +420,45 @@ def create_app(
                 detail=f"不支持的规则或版本 {rule_key}；服务端白名单仅允许：{allowed}",
             )
 
+        clean_model = declared_model.strip()
+        if not clean_model:
+            raise HTTPException(status_code=422, detail="declared_model 不能为空白")
+
         if parse_iso_date(review_date) is None:
             raise HTTPException(status_code=422, detail="review_date 必须为合法 YYYY-MM-DD 公历日期")
 
-        if package_longest_edge_mm <= 0:
-            raise HTTPException(status_code=422, detail="package_longest_edge_mm 必须大于 0")
+        if not math.isfinite(package_longest_edge_mm) or package_longest_edge_mm <= 0:
+            raise HTTPException(status_code=422, detail="package_longest_edge_mm 必须为大于 0 的有限数值")
 
+        # 先验真全部上传文件，再统一落盘，避免任一文件失败留下孤儿文件
         pkg_bytes = await package_image.read()
-        pkg_meta, pkg_path = validate_and_save_upload(
-            pkg_bytes, effective_upload_dir, role="package_photos"
-        )
-        uploaded_files = [pkg_meta]
-        saved_targets: list[tuple[dict[str, Any], Path]] = [(pkg_meta, pkg_path)]
+        pkg_fmt = validate_upload_bytes(pkg_bytes, role="package_photos")
 
+        cert_bytes: bytes | None = None
+        cert_fmt: str | None = None
         if certificate_image is not None and (certificate_image.filename or ""):
             cert_bytes = await certificate_image.read()
-            if cert_bytes:
-                cert_meta, cert_path = validate_and_save_upload(
-                    cert_bytes, effective_upload_dir, role="certificate_pages"
+            cert_fmt = validate_upload_bytes(cert_bytes, role="certificate_pages")
+
+        uploaded_files: list[dict[str, Any]] = []
+        saved_targets: list[tuple[dict[str, Any], Path]] = []
+        try:
+            pkg_meta, pkg_path = save_validated_upload(
+                pkg_bytes, pkg_fmt, effective_upload_dir, role="package_photos"
+            )
+            uploaded_files.append(pkg_meta)
+            saved_targets.append((pkg_meta, pkg_path))
+
+            if cert_bytes is not None and cert_fmt is not None:
+                cert_meta, cert_path = save_validated_upload(
+                    cert_bytes, cert_fmt, effective_upload_dir, role="certificate_pages"
                 )
                 uploaded_files.append(cert_meta)
                 saved_targets.append((cert_meta, cert_path))
+        except Exception:
+            for _, p in saved_targets:
+                p.unlink(missing_ok=True)
+            raise
 
         t0 = time.perf_counter()
         scans: list[MaterialScan] = [
@@ -388,7 +469,7 @@ def create_app(
             "market": market.strip(),
             "category": category.strip(),
             "power_mode": power_mode.strip(),
-            "declared_model": declared_model.strip(),
+            "declared_model": clean_model,
             "package_longest_edge_mm": float(package_longest_edge_mm),
             "review_date": review_date.strip(),
             "rule_version": clean_version,

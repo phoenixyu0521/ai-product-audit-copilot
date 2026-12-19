@@ -13,7 +13,13 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from audit_engine import MaterialScan
-from server import MAX_UPLOAD_BYTES, cleanup_expired_uploads, create_app
+from server import (
+    DEFAULT_O2_DEV_DIR,
+    MAX_UPLOAD_BYTES,
+    cleanup_expired_uploads,
+    create_app,
+    resolve_default_o2_dev_dir,
+)
 from step1_ocr_audit import OCRLine
 
 DEV_INPUTS = Path("data/o2_public/03_公开开发集/inputs/audit_inputs.jsonl")
@@ -72,6 +78,7 @@ def test_health_and_rules_metadata(tmp_path: Path) -> None:
 
     r_health = client.get("/api/health")
     assert r_health.status_code == 200
+    assert client.app.openapi()["info"]["version"] == "1.0.0"
     h = r_health.json()
     assert h["status"] == "ok"
     assert h["bind_policy"] == "localhost_only_127.0.0.1"
@@ -142,6 +149,100 @@ def test_upload_and_whitelist_guards(tmp_path: Path) -> None:
         files={"package_image": ("pkg.png", png_bytes, "image/png")},
     )
     assert r_date.status_code == 422
+
+
+def test_audit_validation_and_upload_atomicity(tmp_path: Path) -> None:
+    client, upload_dir = _make_client(tmp_path)
+    png_bytes = _make_image_bytes("PNG")
+    base_data = {
+        "rule_id": "B001",
+        "rule_version": "3.0",
+        "market": "Q",
+        "category": "桌面灯",
+        "power_mode": "可充电",
+        "declared_model": "EDU-753",
+        "package_longest_edge_mm": "120",
+        "review_date": "2029-07-12",
+    }
+
+    # NaN / Inf / -inf 尺寸 -> 422
+    for bad_edge in ("NaN", "Infinity", "-inf", "0", "-10"):
+        res = client.post(
+            "/api/audit",
+            data={**base_data, "package_longest_edge_mm": bad_edge},
+            files={"package_image": ("pkg.png", png_bytes, "image/png")},
+        )
+        assert res.status_code == 422, f"expected 422 for edge={bad_edge}, got {res.status_code}"
+
+    # 空白申报型号 -> 422
+    r_blank_model = client.post(
+        "/api/audit",
+        data={**base_data, "declared_model": "   "},
+        files={"package_image": ("pkg.png", png_bytes, "image/png")},
+    )
+    assert r_blank_model.status_code == 422
+
+    # 合法包装图 + 伪造证明图 -> 400 且磁盘零孤儿文件
+    r_bad_cert = client.post(
+        "/api/audit",
+        data=base_data,
+        files={
+            "package_image": ("pkg.png", png_bytes, "image/png"),
+            "certificate_image": ("bad_cert.png", b"not a valid image", "image/png"),
+        },
+    )
+    assert r_bad_cert.status_code == 400
+    assert list(upload_dir.iterdir()) == []
+
+    # 合法包装图 + 带文件名的空证明图 -> 400（不静默忽略）且磁盘零孤儿文件
+    r_empty_cert = client.post(
+        "/api/audit",
+        data=base_data,
+        files={
+            "package_image": ("pkg.png", png_bytes, "image/png"),
+            "certificate_image": ("empty_cert.png", b"", "image/png"),
+        },
+    )
+    assert r_empty_cert.status_code == 400
+    assert list(upload_dir.iterdir()) == []
+
+
+def test_resolve_default_o2_dev_dir_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("AUDIT_DATASET_ROOT", raising=False)
+    assert resolve_default_o2_dev_dir() == DEFAULT_O2_DEV_DIR
+
+    custom_root = tmp_path / "custom_o2"
+    monkeypatch.setenv("AUDIT_DATASET_ROOT", str(custom_root))
+    assert resolve_default_o2_dev_dir() == custom_root / "03_公开开发集"
+
+    # 若指定目录包含有效双示例 PNG，/api/demo-samples 自动切换为 local_o2_public
+    inputs_dir = custom_root / "03_公开开发集" / "inputs"
+    inputs_dir.mkdir(parents=True)
+    img_bytes = _make_image_bytes("PNG", (64, 64))
+    (inputs_dir / "pkg.png").write_bytes(img_bytes)
+    (inputs_dir / "cert.png").write_bytes(img_bytes)
+    rows = [
+        {
+            "audit_unit_id": "ua9df5148546838d9e1ba5e1f51fd00de",
+            "materials": [
+                {"role": "package_photos", "relative_path": "pkg.png"},
+                {"role": "certificate_pages", "relative_path": "cert.png"},
+            ],
+        },
+        {
+            "audit_unit_id": "u463143f504a9b3bb8fb5fb712fd216b5",
+            "materials": [
+                {"role": "tag_photos", "relative_path": "pkg.png"},
+                {"role": "certificate_pages", "relative_path": "cert.png"},
+            ],
+        },
+    ]
+    (inputs_dir / "audit_inputs.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in rows), encoding="utf-8"
+    )
+    app = create_app(db_path=tmp_path / "env.db", upload_dir=tmp_path / "env_u", scan_fn=_fake_hang_tag_scan)
+    client = TestClient(app)
+    assert client.get("/api/demo-samples").json()["source"] == "local_o2_public"
 
 
 @pytest.mark.parametrize(("img_fmt", "expected_ext"), [("PNG", ".png"), ("JPEG", ".jpg"), ("WEBP", ".webp")])
