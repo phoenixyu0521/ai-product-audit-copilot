@@ -14,6 +14,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import io
+import json
 import os
 import re
 import time
@@ -22,8 +23,9 @@ from pathlib import Path
 from typing import Any, Callable, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
-from PIL import Image, UnidentifiedImageError
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
+from PIL import Image, ImageDraw, UnidentifiedImageError
 from pydantic import BaseModel, Field
 
 from audit_engine import (
@@ -38,11 +40,100 @@ from audit_engine import (
 from db import AuditDB, resolve_default_db_path
 
 DEFAULT_UPLOAD_DIR = Path("data/uploads")
+DEFAULT_WEB_DIR = Path(__file__).resolve().parent / "web"
+DEFAULT_O2_DEV_DIR = Path("data/o2_public/03_公开开发集")
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 ALLOWED_IMAGE_FORMATS: dict[str, str] = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}
 DEFAULT_RETENTION_DAYS = 7
 SAFE_UPLOAD_FILENAME_RE = re.compile(r"^[0-9a-f]{32}\.(png|jpg|webp)$")
 METRICS_ISOLATION_NOTE = "人工改判仅记入独立审计表，不覆盖机器原始结论，不计入机器评测指标"
+
+DEMO_PRESETS: dict[str, dict[str, Any]] = {
+    "pass_standard": {
+        "preset_id": "pass_standard",
+        "title": "标准通过示例（150mm 完整单标签 · 预期 pass）",
+        "description": "外包装完整单标签 + 关联证明（B001@3.0，预期通过）",
+        "o2_unit_id": "ua9df5148546838d9e1ba5e1f51fd00de",
+        "form": {
+            "rule_id": "B001",
+            "rule_version": "3.0",
+            "market": "Q",
+            "category": "桌面灯",
+            "power_mode": "可充电",
+            "declared_model": "EDU-753",
+            "package_longest_edge_mm": 150,
+            "review_date": "2029-07-12",
+        },
+    },
+    "hangtag_90mm_v30_pass": {
+        "preset_id": "hangtag_90mm_v30_pass",
+        "title": "90mm 附签灰度示例（v3.0 通过 / 切 v3.1 驳回）",
+        "description": "90mm 固定附签商品：v3.0 (<100mm) 通过，切换 v3.1 (<80mm) 即驳回",
+        "o2_unit_id": "u463143f504a9b3bb8fb5fb712fd216b5",
+        "form": {
+            "rule_id": "B001",
+            "rule_version": "3.0",
+            "market": "Q",
+            "category": "桌面灯",
+            "power_mode": "可充电",
+            "declared_model": "EDU-753",
+            "package_longest_edge_mm": 90,
+            "review_date": "2029-07-12",
+        },
+    },
+}
+DEMO_ROLE_MAP = {"package": ("package_photos", "tag_photos"), "certificate": ("certificate_pages",)}
+
+
+def _render_fallback_demo_png(preset_id: str, role: str) -> bytes:
+    """当本地未放置 O2 数据集时，生成轻量占位 PNG（供 CI 与无数据集环境演示）。"""
+    img = Image.new("RGB", (720, 480), color=(244, 246, 250))
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([28, 28, 692, 452], outline=(180, 190, 210), width=3)
+    if role == "package":
+        draw.rectangle([64, 72, 656, 408], fill=(255, 255, 255), outline=(140, 155, 180), width=2)
+        if preset_id == "hangtag_90mm_v30_pass":
+            draw.rectangle([86, 120, 270, 360], fill=(247, 249, 251), outline=(100, 116, 139), width=2)
+            draw.line([270, 240, 340, 240], fill=(30, 64, 175), width=4)
+            draw.rectangle([340, 135, 628, 345], fill=(255, 255, 255), outline=(30, 64, 175), width=2)
+            draw.text((120, 230), "OUTER BOX 90mm", fill=(30, 41, 59))
+            draw.text((366, 180), "MODEL: EDU-753", fill=(15, 23, 42))
+            draw.text((366, 230), "CODE: QLAB-753826", fill=(15, 23, 42))
+            draw.text((366, 280), "HANG TAG DEMO", fill=(100, 116, 139))
+        else:
+            draw.text((110, 150), "PACKAGE LABEL DEMO (150mm)", fill=(30, 64, 175))
+            draw.text((110, 210), "MODEL: EDU-753", fill=(15, 23, 42))
+            draw.text((110, 260), "CODE: QLAB-753826", fill=(15, 23, 42))
+    else:
+        draw.rectangle([64, 72, 656, 408], fill=(255, 255, 255), outline=(140, 155, 180), width=2)
+        draw.text((110, 130), "CERTIFICATE DEMO", fill=(30, 64, 175))
+        draw.text((110, 190), "CODE: QLAB-753826", fill=(15, 23, 42))
+        draw.text((110, 235), "MODELS: EDU-753", fill=(15, 23, 42))
+        draw.text((110, 280), "START: 2029-01-01", fill=(15, 23, 42))
+        draw.text((110, 325), "END: 2029-07-12", fill=(15, 23, 42))
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _resolve_o2_demo_path(o2_dev_dir: Path, unit_id: str, role: str) -> Path | None:
+    inputs_jsonl = o2_dev_dir / "inputs" / "audit_inputs.jsonl"
+    if not inputs_jsonl.is_file():
+        return None
+    allowed_roles = DEMO_ROLE_MAP[role]
+    for raw in inputs_jsonl.read_text(encoding="utf-8").splitlines():
+        if not raw.strip():
+            continue
+        row = json.loads(raw)
+        if row.get("audit_unit_id") != unit_id:
+            continue
+        for mat in row.get("materials", []):
+            if mat.get("role") in allowed_roles:
+                target = o2_dev_dir / "inputs" / mat["relative_path"]
+                if target.is_file():
+                    return target
+    return None
 
 
 def resolve_default_upload_dir() -> Path:
@@ -141,12 +232,16 @@ def create_app(
     upload_dir: Path | None = None,
     rules_path: Path = DEFAULT_RULES_PATH,
     scan_fn: ScanFn | None = None,
+    web_dir: Path | None = None,
+    o2_dev_dir: Path | None = None,
 ) -> FastAPI:
-    """构建 FastAPI 应用（支持测试注入临时 SQLite、上传目录与轻量 mock OCR 扫描器）。"""
+    """构建 FastAPI 应用（支持测试注入临时 SQLite、上传目录、前端目录与轻量 mock OCR 扫描器）。"""
     effective_db_path = db_path if db_path is not None else resolve_default_db_path()
     effective_upload_dir = Path(upload_dir) if upload_dir is not None else resolve_default_upload_dir()
     effective_rules_path = Path(rules_path)
     effective_scan_fn: ScanFn = scan_fn or scan_material_image
+    effective_web_dir = Path(web_dir) if web_dir is not None else DEFAULT_WEB_DIR
+    effective_o2_dev_dir = Path(o2_dev_dir) if o2_dev_dir is not None else DEFAULT_O2_DEV_DIR
 
     audit_db = AuditDB(effective_db_path)
     effective_upload_dir.mkdir(parents=True, exist_ok=True)
@@ -154,9 +249,53 @@ def create_app(
 
     app = FastAPI(
         title="包装标签一致性预审助手 API",
-        version="0.4.0",
+        version="0.5.0",
         description="辅助人工预审（不构成合规判定）；默认仅绑定 127.0.0.1 本机使用。",
     )
+
+    if effective_web_dir.is_dir():
+        app.mount("/static", StaticFiles(directory=str(effective_web_dir)), name="static")
+
+    @app.get("/", include_in_schema=False)
+    def serve_index() -> FileResponse:
+        index_path = effective_web_dir / "index.html"
+        if not index_path.is_file():
+            raise HTTPException(status_code=404, detail="前端页面尚未构建")
+        return FileResponse(index_path)
+
+    @app.get("/api/demo-samples")
+    def list_demo_samples() -> dict[str, Any]:
+        has_local = all(
+            _resolve_o2_demo_path(effective_o2_dev_dir, p["o2_unit_id"], r) is not None
+            for p in DEMO_PRESETS.values()
+            for r in DEMO_ROLE_MAP
+        )
+        presets = [
+            {
+                "preset_id": pid,
+                "title": p["title"],
+                "description": p["description"],
+                "form": p["form"],
+                "package_image_url": f"/api/demo-samples/{pid}/image/package",
+                "certificate_image_url": f"/api/demo-samples/{pid}/image/certificate",
+            }
+            for pid, p in DEMO_PRESETS.items()
+        ]
+        return {
+            "source": "local_o2_public" if has_local else "synthetic_fallback",
+            "presets": presets,
+        }
+
+    @app.get("/api/demo-samples/{preset_id}/image/{role}")
+    def get_demo_sample_image(preset_id: str, role: str) -> Response:
+        if preset_id not in DEMO_PRESETS or role not in DEMO_ROLE_MAP:
+            raise HTTPException(status_code=404, detail="示例或图片角色不存在")
+        local_path = _resolve_o2_demo_path(
+            effective_o2_dev_dir, DEMO_PRESETS[preset_id]["o2_unit_id"], role
+        )
+        if local_path is not None:
+            return Response(content=local_path.read_bytes(), media_type="image/png")
+        return Response(content=_render_fallback_demo_png(preset_id, role), media_type="image/png")
 
     def _load_rules_snapshot() -> tuple[dict[str, Any], str]:
         cfg = load_rules_config(effective_rules_path)
