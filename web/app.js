@@ -463,6 +463,13 @@
         tbody.innerHTML = `<tr><td colspan="7" class="td-empty">暂无审核记录</td></tr>`;
         return;
       }
+      if (!state.currentRun && items.length > 0) {
+        const latestRes = await fetch(`/api/audits/${encodeURIComponent(items[0].run_id)}`);
+        if (latestRes.ok) {
+          renderRun(await latestRes.json());
+        }
+      }
+
       tbody.innerHTML = items
         .map((it) => {
           const isActive = state.currentRun && state.currentRun.run_id === it.run_id;
