@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>包装标签一致性预审助手</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- 1. 顶部紧凑状态栏 -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark" aria-hidden="true">QC</div>
+      <div>
+        <h1 class="brand-title">包装标签一致性预审助手</h1>
+      </div>
+      <span class="pill pill-muted">辅助人工预审 · 不构成合规判定</span>
+    </div>
+    <div class="topbar-right">
+      <span class="pill pill-rule" id="health-pill">规则加载中…</span>
+      <a class="btn btn-ghost btn-sm" href="#counterfactual-strip">灰度阈值预览</a>
+    </div>
+  </header>
+
+  <!-- 主工作区：左侧固定提交栏 + 右侧主证据画布 -->
+  <div class="shell">
+    <!-- 2. 左侧提交侧边栏 -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="section-head">
+          <span class="section-title">快捷示例</span>
+          <span class="hint" id="demo-source-badge">检测中</span>
+        </div>
+        <div class="demo-btn-group">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-demo-pass">
+            填入通过示例（150mm）
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-demo-90">
+            填入 90mm 灰度示例
+          </button>
+        </div>
+        <div class="demo-tip hidden" id="demo-tip" role="status"></div>
+      </div>
+
+      <form id="audit-form" novalidate>
+        <div class="sidebar-section">
+          <div class="section-head">
+            <span class="section-title">① 上传审单材料</span>
+            <span class="hint">PNG / JPEG / WEBP · ≤10MB</span>
+          </div>
+
+          <div class="dropzone" id="dz-package" tabindex="0" role="button" aria-label="上传包装实拍图">
+            <input type="file" id="file-package" accept="image/png,image/jpeg,image/webp" hidden />
+            <div class="dropzone-empty" id="dz-package-empty">
+              <div class="dropzone-title">包装实拍图 <span class="req">*必填</span></div>
+              <div class="dropzone-sub">点击选择或拖拽图片至此</div>
+            </div>
+            <div class="dropzone-preview hidden" id="dz-package-preview">
+              <img id="thumb-package" alt="包装实拍图缩略图" />
+              <div class="preview-meta">
+                <div class="preview-name" id="name-package"></div>
+                <button type="button" class="link-danger" id="clear-package">清除</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="dropzone" id="dz-cert" tabindex="0" role="button" aria-label="上传关联证明文件">
+            <input type="file" id="file-cert" accept="image/png,image/jpeg,image/webp" hidden />
+            <div class="dropzone-empty" id="dz-cert-empty">
+              <div class="dropzone-title">关联证明文件 <span class="opt">选填</span></div>
+              <div class="dropzone-sub">点击选择或拖拽证明页图片</div>
+            </div>
+            <div class="dropzone-preview hidden" id="dz-cert-preview">
+              <img id="thumb-cert" alt="关联证明文件缩略图" />
+              <div class="preview-meta">
+                <div class="preview-name" id="name-cert"></div>
+                <button type="button" class="link-danger" id="clear-cert">清除</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <div class="section-head">
+            <span class="section-title">② 商家申报表单</span>
+            <span class="hint">适用性仅读表单</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label">规则版本（B001）</label>
+            <div class="segmented" role="radiogroup" aria-label="规则版本选择">
+              <button type="button" class="seg-btn active" data-version="3.0" aria-pressed="true">
+                3.0 基线 <span class="seg-sub">&lt;100mm</span>
+              </button>
+              <button type="button" class="seg-btn" data-version="3.1" aria-pressed="false">
+                3.1 收紧 <span class="seg-sub">&lt;80mm</span>
+              </button>
+            </div>
+            <input type="hidden" id="input-version" name="rule_version" value="3.0" />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="input-model">申报型号</label>
+            <input class="input mono" id="input-model" name="declared_model" type="text" value="EDU-753" required />
+          </div>
+
+          <div class="field-row-2">
+            <div class="field">
+              <label class="field-label" for="input-edge">包装最长边 (mm)</label>
+              <input class="input mono tabular" id="input-edge" name="package_longest_edge_mm" type="number" min="1" step="1" value="150" required />
+            </div>
+            <div class="field">
+              <label class="field-label" for="input-date">审核基准日</label>
+              <input class="input mono tabular" id="input-date" name="review_date" type="date" value="2029-07-12" required />
+            </div>
+          </div>
+
+          <div class="field-row-3">
+            <div class="field">
+              <label class="field-label" for="input-market">市场</label>
+              <input class="input" id="input-market" name="market" type="text" value="Q" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="input-category">品类</label>
+              <input class="input" id="input-category" name="category" type="text" value="桌面灯" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="input-power">供电方式</label>
+              <input class="input" id="input-power" name="power_mode" type="text" value="可充电" />
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-actions">
+          <div class="alert alert-error hidden" id="form-error" role="alert"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="btn-submit">
+            开始审核
+          </button>
+          <p class="privacy-note">仅绑定本机 127.0.0.1；上传图片按 UUID 存 local 并在 7 天后清理。</p>
+        </div>
+      </form>
+    </aside>
+
+    <!-- 3. 右侧主证据工作区 -->
+    <main class="workspace">
+      <!-- 结论横幅 -->
+      <section class="card verdict-card" id="verdict-card">
+        <div class="verdict-main">
+          <div class="verdict-badges">
+            <span class="badge badge-idle" id="verdict-badge">待提交审核</span>
+            <span class="pill pill-muted hidden" id="app-badge"></span>
+            <span class="pill pill-override hidden" id="effective-badge"></span>
+          </div>
+          <p class="verdict-reason" id="verdict-reason">
+            可在左侧点击「填入通过示例（150mm）」或「填入 90mm 灰度示例」，或上传自有图片后点击「开始审核」。
+          </p>
+        </div>
+        <div class="verdict-meta mono tabular" id="verdict-meta">
+          <div><span class="meta-k">原因码</span><span class="meta-v" id="meta-code">—</span></div>
+          <div><span class="meta-k">规则版本</span><span class="meta-v" id="meta-version">—</span></div>
+          <div><span class="meta-k">耗时</span><span class="meta-v" id="meta-latency">—</span></div>
+          <div><span class="meta-k">规则指纹</span><span class="meta-v" id="meta-sha">—</span></div>
+        </div>
+      </section>
+
+      <!-- 证据画布 + 同步核验清单 -->
+      <section class="evidence-grid">
+        <div class="card canvas-card">
+          <div class="card-head">
+            <div class="tab-group" role="tablist" aria-label="证据图像切换">
+              <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="package_photos" id="tab-package">
+                包装实拍图 <span class="tab-count" id="count-package">0</span>
+              </button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="certificate_pages" id="tab-cert">
+                关联证明页 <span class="tab-count" id="count-cert">0</span>
+              </button>
+            </div>
+            <div class="canvas-tools">
+              <label class="toggle-check">
+                <input type="checkbox" id="toggle-boxes" checked />
+                <span>显示证据框</span>
+              </label>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-zoom" data-zoom="fit">缩放：适配</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage" id="canvas-stage">
+            <div class="canvas-empty" id="canvas-empty">
+              <div class="canvas-empty-title">暂无审核图像</div>
+              <div class="canvas-empty-sub">提交审单或点击历史记录后，此处将按归一化 xyxy 坐标绘制 OCR 证据框。</div>
+            </div>
+            <div class="canvas-wrap hidden" id="canvas-wrap">
+              <img id="canvas-img" alt="当前审核证据图" />
+              <canvas id="bbox-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card checklist-card">
+          <div class="card-head">
+            <h2 class="card-title">同步证据核验清单</h2>
+            <span class="hint mono" id="evidence-total">0 项</span>
+          </div>
+          <div class="evidence-list" id="evidence-list">
+            <div class="list-empty">运行审核后，点击任意证据项可自动切图并高亮对应 bbox。</div>
+          </div>
+
+          <details class="trace-details" id="trace-details">
+            <summary>规则判定轨迹（trace_steps）</summary>
+            <div class="trace-list" id="trace-list">
+              <div class="list-empty">暂无判定轨迹</div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- 折叠式「人工改判审计记录」抽屉（默认收起） -->
+      <section class="card drawer-card" id="override-drawer">
+        <button
+          type="button"
+          class="drawer-toggle"
+          id="override-toggle"
+          aria-expanded="false"
+          aria-controls="override-body"
+        >
+          <div class="drawer-toggle-left">
+            <span class="card-title">人工改判与审计留痕</span>
+            <span class="pill pill-muted" id="override-count-pill">已记录 0 条</span>
+            <span class="hint">只追加写入 · 原始机器判定永不覆盖</span>
+          </div>
+          <span class="drawer-action" id="override-toggle-label">展开改判抽屉 ▾</span>
+        </button>
+
+        <div class="drawer-body hidden" id="override-body">
+          <div class="alert alert-info">
+            人工改判仅记入独立 <code>human_overrides</code> 审计表（含操作人、理由、规则版本与 <code>rules_sha256</code>），不覆盖 <code>audit_runs.label</code>，亦不回填计入任何机器评测指标。
+          </div>
+
+          <div class="override-grid">
+            <form id="override-form" class="override-form">
+              <div class="field">
+                <label class="field-label">改判结论</label>
+                <div class="segmented" role="radiogroup" aria-label="人工改判结论">
+                  <button type="button" class="seg-btn active" data-ov="pass" aria-pressed="true">通过 (pass)</button>
+                  <button type="button" class="seg-btn" data-ov="reject" aria-pressed="false">驳回 (reject)</button>
+                  <button type="button" class="seg-btn" data-ov="ambiguous" aria-pressed="false">待复核</button>
+                </div>
+                <input type="hidden" id="ov-label" value="pass" />
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="ov-operator">操作人</label>
+                <input class="input" id="ov-operator" type="text" maxlength="64" placeholder="例如：reviewer_lin" required />
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="ov-reason">改判理由</label>
+                <textarea class="input textarea" id="ov-reason" rows="3" maxlength="500" placeholder="说明人工复核依据（如现场清晰补拍、标签破损等）" required></textarea>
+              </div>
+
+              <div class="alert alert-error hidden" id="override-error" role="alert"></div>
+              <div class="alert alert-success hidden" id="override-ok" role="status"></div>
+
+              <button type="submit" class="btn btn-primary" id="btn-override-submit" disabled>
+                追加改判记录
+              </button>
+            </form>
+
+            <div class="override-timeline">
+              <div class="section-head">
+                <span class="section-title">不可篡改审计时间线</span>
+              </div>
+              <div id="override-history" class="timeline-list">
+                <div class="list-empty">当前审单暂无人工改判记录。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 历史审核记录 -->
+      <section class="card history-card">
+        <div class="card-head">
+          <h2 class="card-title">最近审核记录</h2>
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-refresh-history">刷新</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>时间 (UTC)</th>
+                <th>审单 ID</th>
+                <th>型号 / 尺寸</th>
+                <th>规则版本</th>
+                <th>机器原判</th>
+                <th>改判留痕</th>
+                <th>耗时</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr><td colspan="7" class="td-empty">暂无审核记录</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 4. 底部只读反事实灰度阈值预览带 -->
+  <footer class="counterfactual" id="counterfactual-strip">
+    <div class="cf-head">
+      <div class="cf-title-group">
+        <span class="pill pill-cf">只读反事实预览 · 不改正式规则 · 不写库</span>
+        <h2 class="card-title">B001 小包装附签阈值灰度影响</h2>
+      </div>
+      <div class="cf-stats mono tabular" id="cf-stats">
+        当前阈值：<strong>80 mm</strong>（对比基线 100 mm） · 影响区间 <strong>[80, 100) mm</strong> · 受影响记录 <strong>0</strong> 条
+      </div>
+    </div>
+
+    <div class="cf-slider-wrap">
+      <input type="range" id="cf-slider" min="60" max="120" step="1" value="80" aria-label="反事实小包装附签阈值毫米数" />
+      <div class="cf-ticks mono">
+        <span>60mm</span>
+        <span class="tick-mark">80mm (v3.1)</span>
+        <span class="tick-mark">100mm (v3.0)</span>
+        <span>120mm</span>
+      </div>
+    </div>
+
+    <div class="table-wrap cf-table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>审单 ID</th>
+            <th>申报型号</th>
+            <th>最长边 (mm)</th>
+            <th>是否附签</th>
+            <th>原保存版本 / 结论</th>
+            <th>预览影响</th>
+          </tr>
+        </thead>
+        <tbody id="cf-tbody">
+          <tr><td colspan="6" class="td-empty">暂无 B001 历史审单可供反事实预览</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
