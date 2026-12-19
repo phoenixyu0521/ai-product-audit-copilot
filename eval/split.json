@@ -1,0 +1,983 @@
+{
+  "schema_version": "1.0",
+  "split_policy": "atomic_group_by_rule_and_case_name_stratified",
+  "seed": 202604,
+  "protection_usage_policy": "one_shot_frozen_final_evaluation_only",
+  "leakage_checks": {
+    "atomic_group_disjoint": true,
+    "unit_id_disjoint": true,
+    "image_sha256_disjoint": true
+  },
+  "summary": {
+    "total_units": 64,
+    "total_atomic_groups": 54,
+    "dev": {
+      "num_groups": 37,
+      "num_units": 44,
+      "label_counts": {
+        "ambiguous": 9,
+        "pass": 17,
+        "reject": 18
+      },
+      "rule_counts": {
+        "B001": 14,
+        "R005": 3,
+        "R010": 2,
+        "R014": 2,
+        "R021": 3,
+        "R026": 2,
+        "R035": 3,
+        "R041": 3,
+        "R048": 3,
+        "R050": 6,
+        "R060": 3
+      }
+    },
+    "protection": {
+      "num_groups": 17,
+      "num_units": 20,
+      "label_counts": {
+        "ambiguous": 3,
+        "pass": 7,
+        "reject": 10
+      },
+      "rule_counts": {
+        "B001": 6,
+        "R005": 1,
+        "R010": 2,
+        "R014": 2,
+        "R021": 1,
+        "R026": 2,
+        "R035": 1,
+        "R041": 1,
+        "R048": 1,
+        "R050": 2,
+        "R060": 1
+      }
+    }
+  },
+  "dev_groups": [
+    {
+      "group_id": "07c435cef97a",
+      "rule_id": "B001",
+      "stratum": "B001",
+      "units": [
+        {
+          "audit_unit_id": "u43262e78e45325ad844bb28d7b4613dd",
+          "rule_id": "B001",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mf9120a037b4bc54cba365046d5f50ab2": "be32e617dcaed2797085f8eaafe35cbdfc6d104a74932818537587998d48360b",
+            "m500a707deb174db544fa216547adc2cd": "e3b1621d252dbe148926487dc09735816b8785452ce470544ee163cd104a3be0"
+          }
+        },
+        {
+          "audit_unit_id": "u3a3d5fd62ff5da3a356dc0298488938e",
+          "rule_id": "B001",
+          "rule_version": "3.1",
+          "material_sha256": {
+            "mecc089761d93dde56269a0be1d2d635c": "cb40c11ec013c01886bf4b43eef9cd6c8d76d4d54af2bd56e6680d46762dbb01",
+            "m352191bf6f605a197aa84c84c489ec67": "ca157fc08f694e39be6436b5d0df89a4308e1c0a193c9c6187197c5b5fd830be"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "7a080cf20d75",
+      "rule_id": "B001",
+      "stratum": "B001",
+      "units": [
+        {
+          "audit_unit_id": "ua9df5148546838d9e1ba5e1f51fd00de",
+          "rule_id": "B001",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mfbf38d31b21b9a8e98be3471b4ec0809": "68f98e6f2ff1c591a4b0b84d63a3f7037b4b5862a0d5df93e7183bd05f930f82",
+            "m3b1c834ad3bf498cc7d110de18fccfc5": "a7cce7b0e5da4f124533a37e82e56abbfd5cd63a48f4fee5428f2d01b20656b0"
+          }
+        },
+        {
+          "audit_unit_id": "u30afcc842eaf7f1127eeb334cf9962ce",
+          "rule_id": "B001",
+          "rule_version": "3.1",
+          "material_sha256": {
+            "m35d4b2b97ff41ab1f184c630c1db060d": "f44012321a85c2c85be90c0315ea40d3d9ba61805a0029ca56bd9d74b1fbde48",
+            "m9ddf2a297e0a90aec8dad82750b3d029": "0504296a4f60e29b6248699da18242b52367d73fee87135b67af6ae66800db57"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "88998ac29954",
+      "rule_id": "B001",
+      "stratum": "B001",
+      "units": [
+        {
+          "audit_unit_id": "u463143f504a9b3bb8fb5fb712fd216b5",
+          "rule_id": "B001",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m6f83f5ef9962ad129b652d20409e8bd2": "3a3e9eb4bc4a2a10981b23799d4ca30110bb74ae604fcf118f3a25833b8fa68d",
+            "mea46a9b7bc28c8286695db47316bd69a": "7cd2a74f3c93a9e8ae23c9ca74013cbb673a2f2dc291327cc8d1a34a0e6091cf"
+          }
+        },
+        {
+          "audit_unit_id": "uacad3509c7458635ad08e059c417da11",
+          "rule_id": "B001",
+          "rule_version": "3.1",
+          "material_sha256": {
+            "ma263b40b5bcdbc036d30078373beff1b": "a5ad67d8fbcce055ac73ddd9eee5f7098cd6a0e29a1fbdf1a6b14a7767bb8626",
+            "m547268f34146a97385279f9db9f1b0d6": "267df4811073e6eaf1bbdecae665dff54daac3f5bb69d1591ff00eed1a1f565e"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "8a4b23ac5947",
+      "rule_id": "B001",
+      "stratum": "B001",
+      "units": [
+        {
+          "audit_unit_id": "uc9368235c802004c3277e4efe11a701b",
+          "rule_id": "B001",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m08f1c61da01d1850f39c0fd11ff07d7a": "a3e0561ba9332eebe15d75f4aeda0984639b7ec8c74fb97eb6bc42a70e545199",
+            "m0c8f9723b918605bc339c740f42ae28a": "b8974a1f02e5b792e6dea492442e252a99b31717c7ae874e7d4cca46a114480a"
+          }
+        },
+        {
+          "audit_unit_id": "u154c743f7e20ad7ca7366c608b058d0d",
+          "rule_id": "B001",
+          "rule_version": "3.1",
+          "material_sha256": {
+            "m5f31aa10305a191cc0bc0222bd0b847e": "2ca439eb7c6cdb87dcea6945beb0261f0e327f65e32ff4facafed57dc9b2f81b",
+            "m3a9e545d2051de7dcf9cab6389022780": "33b4b81a8c05e189213d76a166a66a062bec2337e5df2c60c53364fa96ec88fc"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "a84aaee292d1",
+      "rule_id": "B001",
+      "stratum": "B001",
+      "units": [
+        {
+          "audit_unit_id": "u1e7f62eb7d9f05912ca7a05a2b4beed8",
+          "rule_id": "B001",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mb3736d2b2a52f580d5e39a6dc933f44e": "80e15551e9bf1570a040368fa12e02ab77d605f67c7e1c130f70909c1e52ca87",
+            "mb58d66f2fd84111f99766c0b1344d129": "34683127e3cf0e01312f399e2a43dda7c4f35b9a8abc391a4eea0000041ab83c"
+          }
+        },
+        {
+          "audit_unit_id": "udd7ef1fe4f683a85bcfdff9fc74a0074",
+          "rule_id": "B001",
+          "rule_version": "3.1",
+          "material_sha256": {
+            "md5308156a555bd29048d7b953e197891": "3b3f40017361b7fae117eae85154db05779d9ac76f960115acaf20935c88d1c7",
+            "mc920377fce1709c09016224a0cb602dc": "2a5582a1a1f6ac4f6c02cc872590e1133b29804b94b25b2feb57503555c15b0b"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "ae344c28e923",
+      "rule_id": "B001",
+      "stratum": "B001",
+      "units": [
+        {
+          "audit_unit_id": "u6e8bf232b71ff6e70e628944fbad51ab",
+          "rule_id": "B001",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m47acef99ac68f78cf520472cebe2894a": "d02f08a582fe95221f7aedde44d83d1e9c78348556a3a20bb76ba7813348900a",
+            "mc1b2eb70a92108de376c33ce327086f8": "e20c5c4975bb05764f5255cea083a68f1d4f5baf0f3c94cffa1a3720d2f962fb"
+          }
+        },
+        {
+          "audit_unit_id": "ud5b9c34d79020154ed1df6b10b81b388",
+          "rule_id": "B001",
+          "rule_version": "3.1",
+          "material_sha256": {
+            "m1251b431a1bd8474e0e527830b175fb4": "a1a5c2b37237a1eb674da271c8bd02948d033d063a4d87a8aa0e6cbc4145ab47",
+            "ma78e81328347145ffb7ac4eef5f5584d": "3d70edd0aeea04911efe0c45d8a77c6bb7d119ba61ea6e136851232e2b30f9bb"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "dc50f2216b08",
+      "rule_id": "B001",
+      "stratum": "B001",
+      "units": [
+        {
+          "audit_unit_id": "u3311ff1c32feb6a14602486a5184b104",
+          "rule_id": "B001",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m40e5b43e6b64fbbd4bcb26dd4db7b252": "e5ce2210d9b8b7b13c8cf70b44155ecf96996b8f117da6d48a760c3ed435ac5d",
+            "m5567a84dcf9281ad66fa65375349d2be": "999371c8a36da1a29fb00102c85720d74c992618955eeca2ed4f2eb143824bcc"
+          }
+        },
+        {
+          "audit_unit_id": "u35a1478f37c0fa360b9c52dc0bffd9ec",
+          "rule_id": "B001",
+          "rule_version": "3.1",
+          "material_sha256": {
+            "m6d089c630df549a7aaff9dc874f7b32d": "f17e1726a640ee6a17c174c2cbee55c1ad5b75b1967bf12f07e7e3127e879110",
+            "m1bf4d4687b2b4edd44144eea71a5bcdf": "6af86523d67c4d4565e63fc996eaac8d28eebaad0e37d6f5f45c7673dcc6fc90"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "499e04426c49",
+      "rule_id": "R005",
+      "stratum": "R005",
+      "units": [
+        {
+          "audit_unit_id": "ubfa553dc2c4eb24d4f195c2972b49170",
+          "rule_id": "R005",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m2dd7d2dbb23a392776f4b306b612cac7": "05e1f8f6a3df0b3d10fbb2745eab7ea3e3eab5cb5ec7085def0e5d2281c6c98b",
+            "m6285e23ffe0e177af2f0eb400f4998f5": "0ce55d2b6a913907a2c1c3925fe7a4c25bbd7e997c0d333a5a4e806b5119bc3c"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "ce4aeb7378df",
+      "rule_id": "R005",
+      "stratum": "R005",
+      "units": [
+        {
+          "audit_unit_id": "u17f44a82b05c59f1e26fa8ae1db5b87f",
+          "rule_id": "R005",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mbecbb3adb80ae545e4f87c78c9119afb": "ee7ec3cd72553668abc4f7bd78b4af6a60207de3ae07fad1a5aeac988241c74e",
+            "m74eedcc88b79f802cc76e4a2997e5d5b": "4312d6fc6c5d4fed8e58dd132b7c74b790d851a6d79820c6e14904577a6d4f6e"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "ebcbd5751c39",
+      "rule_id": "R005",
+      "stratum": "R005",
+      "units": [
+        {
+          "audit_unit_id": "ud5a5b7e7c8fe4345b4e76ce590fc3f62",
+          "rule_id": "R005",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m2bebdad233da8a70c99688d05ec09603": "a8fd8bcbf8a8e9f5266d67ab503287f51a34ebe297c6876510c2bd10eb9117a1",
+            "m91da9b01178669f2fd4369a8db70379b": "59a6f6a9817d9e2cfc2b5cb85e4a769c774dd5d57162662758d652772fd7e1da"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "25844f1abd85",
+      "rule_id": "R010",
+      "stratum": "R010",
+      "units": [
+        {
+          "audit_unit_id": "u452af85c10b6584f281516541ded4d30",
+          "rule_id": "R010",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m22e183b74a58b84d1bda2eaa697863c8": "86d6c3c6effd32d4305ac16a4f656ef4a1e0083311ad89f57c5e9dadefd4de7f"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "2f4da6dd7aa5",
+      "rule_id": "R010",
+      "stratum": "R010",
+      "units": [
+        {
+          "audit_unit_id": "ub2a2b7b15a46b368219594909aac5ea2",
+          "rule_id": "R010",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mbe41880705fe1f391d25c3ea98d804e3": "86ffd386c13d8cd2262c5df2fb03aec27458fa865e99697f5d6a06df1b531c0c"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "addcd02548f0",
+      "rule_id": "R014",
+      "stratum": "R014",
+      "units": [
+        {
+          "audit_unit_id": "uc1beaa46aee4a579ee599c37f462f014",
+          "rule_id": "R014",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m6b4bf0d50a5445037bc1901186378273": "33a381b36f9c4615c8557df9317f8ed7bf1dce458878cb4ab2c1f3a024197319"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "c1a677ad3bf8",
+      "rule_id": "R014",
+      "stratum": "R014",
+      "units": [
+        {
+          "audit_unit_id": "ud9f5b911e66ece0b5752ee5f207d4a05",
+          "rule_id": "R014",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m83bc31cf719a0df8d641a15737c8702a": "5d2d8b3807db47f1989f782699e52a305844be2cb813c73936e8928f244d8208"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "48d02554bb76",
+      "rule_id": "R021",
+      "stratum": "R021",
+      "units": [
+        {
+          "audit_unit_id": "u5795173a64dcbc749884037b2221ed52",
+          "rule_id": "R021",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m9d4b16c6dc4ae6f54d39b5a53449a8bd": "50a5b0be52fd3508493ad8d2fc9edeeece2aacbda39a4de7ddc24f4fba04b0d7"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "ba1da3973591",
+      "rule_id": "R021",
+      "stratum": "R021",
+      "units": [
+        {
+          "audit_unit_id": "u15856353b26e87c3765190d08c92d882",
+          "rule_id": "R021",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mf5aa4eb7b8540b380e3f55ddbf64c1f5": "b2ec3621308d9b48c9e3ac5f2b52f94750eb474d57db624fe231bfe79b8bee4c"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "fbfe7f2d0c28",
+      "rule_id": "R021",
+      "stratum": "R021",
+      "units": [
+        {
+          "audit_unit_id": "u20b847565a02d85f3e61ab7f22cb3bdf",
+          "rule_id": "R021",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m3f061371a30b1eb5ece6daa36b37861b": "807528bb4d62cca7173ac072d08605a1e99221f12d1cf4ac9a8b092c929154e7"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "04f85d3dcd9a",
+      "rule_id": "R026",
+      "stratum": "R026",
+      "units": [
+        {
+          "audit_unit_id": "u0327676440894e14d6e7b8d7642f0d09",
+          "rule_id": "R026",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m778479e02b704f9924c026ad8f77f729": "2f8765cb407d031ffc8718b7c6d107f3b8fb33295137ba1f5f0527d5e88586c4"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "2ba4a811b51e",
+      "rule_id": "R026",
+      "stratum": "R026",
+      "units": [
+        {
+          "audit_unit_id": "ub526b028f8c28232cec2cbf65898f5bc",
+          "rule_id": "R026",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m32f7d71f7b7f2a08e40601a8fb290d96": "94b8f8d6d471882f909ee1a882a42d8d135ccc99f7c7cf083921b17927b9d0a9"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "8508246e6602",
+      "rule_id": "R035",
+      "stratum": "R035",
+      "units": [
+        {
+          "audit_unit_id": "uc919f737cae5c83ee99e5ddbb153c63c",
+          "rule_id": "R035",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mcf2dc1ae3f13e69281142c74ce47dcf7": "633fa5558258ef16c9e573fc6f4821f8fbb0531d5ee07f0852ab7c427aca687e"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "a0bb3b06f9b1",
+      "rule_id": "R035",
+      "stratum": "R035",
+      "units": [
+        {
+          "audit_unit_id": "u73820032c6461475b019c9557333a540",
+          "rule_id": "R035",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m1f0460e1513bf4f723680c19e75ee301": "785ccbb84b0650ba47cf73c6e9c953e33fd5c13c75c4e940cf7bd56bb33d9d88"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "d326f828fb31",
+      "rule_id": "R035",
+      "stratum": "R035",
+      "units": [
+        {
+          "audit_unit_id": "u4481c34e4e563def6794532f4893549c",
+          "rule_id": "R035",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m14225b93230b7f5381c643067204e5cf": "6c0685108fb1aa604be5d799f532a97a4f68e89f32663beee8bf4d27b808564f"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "3df44f48c4e2",
+      "rule_id": "R041",
+      "stratum": "R041",
+      "units": [
+        {
+          "audit_unit_id": "ub99c3fe0483bf8ca9b08912458ccd3f5",
+          "rule_id": "R041",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "me6c25cace9fe6b6ea3a2e8611c807b23": "8b6084a37397cacb1a9d364903dcbcc36f4ea3c347fefc967330fcc4fd1d571c",
+            "m171cc51bb25b02e0f648e70b298f4c52": "624fb6428561a68f1b668a84b2c92772696a45cf8d0a407300911294d3fe4d12"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "4a32c5656d1b",
+      "rule_id": "R041",
+      "stratum": "R041",
+      "units": [
+        {
+          "audit_unit_id": "u14129f61966bfaacbad5c11c46f15163",
+          "rule_id": "R041",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m1b6c1f3622616109dcc0f7987ff90e25": "7352dfd9ca77f64e7d4e41c5bdcf1443b1013b44c935407f1a909f1113f77930",
+            "md3d4e23c8e67dd4ad1441c751bd28b83": "03f16b4459b54dc3c02b957227255d5d75d9bf176388e0efe811607a2b5b4934"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "70bc647ded13",
+      "rule_id": "R041",
+      "stratum": "R041",
+      "units": [
+        {
+          "audit_unit_id": "udc1b39756f5dd468b881948fb7aa8692",
+          "rule_id": "R041",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mc9191a739d3ed2b1e7a2ad1d994f93dd": "766faa0ecc3f98313c0d661fde1bf626414b0c53bd8e97bddb06f4b1a955e512",
+            "me2cf9e48305787267912ffa1d0f65a60": "d91b18fd435047d4743e107c4de4641066bef67876a589c24237640a8b903ae0"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "60b873305774",
+      "rule_id": "R048",
+      "stratum": "R048",
+      "units": [
+        {
+          "audit_unit_id": "u8aa22e0319ec0e0363c3c319e031fd06",
+          "rule_id": "R048",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mbeb92f7e56eb8549257db88e42d0b0c3": "9773d8289d342c6e0f58d942c0270a8d34197d7033dae416d4531f077aa90d4f"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "ac7cfb7686c6",
+      "rule_id": "R048",
+      "stratum": "R048",
+      "units": [
+        {
+          "audit_unit_id": "ud94d8c1699a60961607fbbdc81df68a5",
+          "rule_id": "R048",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m4547c42bef71aade24047bd5bf838ba3": "00f57cb75064853ef12373b3397288b7e5b021363ae61efc548d05d9a2db9d3f"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "d1621486d86f",
+      "rule_id": "R048",
+      "stratum": "R048",
+      "units": [
+        {
+          "audit_unit_id": "u0980ddae209822e375a91ecad75386e9",
+          "rule_id": "R048",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m0375e1eb2597488d8ab3a37093fa9bbb": "9bbcc41422edab40cd6d8c5ba80550f38846f99a90fbfa7c2af0bf77d362c064"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "7efb9ad6b55b",
+      "rule_id": "R050",
+      "stratum": "R050",
+      "units": [
+        {
+          "audit_unit_id": "u68bac81b7ba652fe53b6874064c2fb3a",
+          "rule_id": "R050",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m850438c05b64592e005fa1078d7eecfa": "d11abc0f21f510648ad68b564523d8f2fc6fbb4d2092a55284a016e2957d59ba"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "e54f82b92775",
+      "rule_id": "R050",
+      "stratum": "R050",
+      "units": [
+        {
+          "audit_unit_id": "u46f4eef4925130c6033afa097059bf3a",
+          "rule_id": "R050",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m948e000ad3ee0a6932fa46ea68496233": "cf4ed4d3f783a2ef4c03f945e72a6213548a74478765c8a306a4acf1d03f7e0d"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "eae8832518b8",
+      "rule_id": "R050",
+      "stratum": "R050",
+      "units": [
+        {
+          "audit_unit_id": "u6e21a72241891c3527cfd935c5333af2",
+          "rule_id": "R050",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m8d02b3eeec7451c604b546e3e9d1d787": "c4c619d5ee843361c6cdce163e3eb406c71829fc8bc9df314a4e897b8de9c883"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "3d286e1f1ef4",
+      "rule_id": "R050",
+      "stratum": "R050:matrix",
+      "units": [
+        {
+          "audit_unit_id": "uf5ae3e503008d3547346b90c12b2fe15",
+          "rule_id": "R050",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m6920f2d76dcbfdde9866c643bebb6b03": "3d790b60a31ffbaf10c78cd4576058409a31b834f43a16981fa0b565a969f7b0"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "a11ba1f4f435",
+      "rule_id": "R050",
+      "stratum": "R050:matrix",
+      "units": [
+        {
+          "audit_unit_id": "ufc0dd6b9b6bbe78e80956bf9029fa692",
+          "rule_id": "R050",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m668bd5e3dab12222bd5ecccaca8dee26": "95a8dd3adbe0552966252e613a2b8b6f64ff336871e27f05aa1d35d919b318b7"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "b2f7d3fbbd7e",
+      "rule_id": "R050",
+      "stratum": "R050:matrix",
+      "units": [
+        {
+          "audit_unit_id": "u32a765f6440a3403303a0b145b6dc3a6",
+          "rule_id": "R050",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m174b60d05e45fb4fdb1b0c810eac768b": "086a523fececd796cfc9e05001464f8a737b8bacdc74b481a80c4050929a1ffa"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "0188365d0a78",
+      "rule_id": "R060",
+      "stratum": "R060",
+      "units": [
+        {
+          "audit_unit_id": "u7f60ca8a1b2e6fa9fcd015fb26fe37ab",
+          "rule_id": "R060",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mb30af1b05324e017c3ef10423c3ed225": "baaf606a1d9aa8b597d09c93d10c3042bf5dce7610560eb0a18094fe269b18fd",
+            "ma419e85e65605457105df8613f775ddc": "1c24582983a43f91684f2418686d4f2a74546eccc18776c47389b3e23a3b46c4"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "9a1101ce5ff0",
+      "rule_id": "R060",
+      "stratum": "R060",
+      "units": [
+        {
+          "audit_unit_id": "uec9d90d134e7bd39a0d3416c9d0628f1",
+          "rule_id": "R060",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m727a06ed1482867c3f55b2c19c124e74": "d742236b4168ed4c726c7de87cfe2a2ea26825faade8bd8b76268fbcd8bf49da"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "a53200a7f1e4",
+      "rule_id": "R060",
+      "stratum": "R060",
+      "units": [
+        {
+          "audit_unit_id": "udb77849a47a9fb5b8717a3c06cd7c62e",
+          "rule_id": "R060",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m2ad6bbcfeaa7e45f4d33fb56b62d6b9e": "76a541bafdc1975777fcf145fce4873737fd3403ff32ca4344e84789402eec8c"
+          }
+        }
+      ]
+    }
+  ],
+  "protection_groups": [
+    {
+      "group_id": "4b088b9aee37",
+      "rule_id": "B001",
+      "stratum": "B001",
+      "units": [
+        {
+          "audit_unit_id": "uf2a3e6a350a73203392741fcddc25a7d",
+          "rule_id": "B001",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m95cb8264c54eb061dabb420cdd1a4fb9": "b5c31ffa856535fb704d8e033898a172b85f8bb4b4abbdd2351635296a06a481",
+            "m81dd90e4bd2f9f50276c7ce1a647f6f1": "576d4e51076a5613a818f1fde99554bc1dad84ddcaa2557742feeca9f62e833d"
+          }
+        },
+        {
+          "audit_unit_id": "u5efbbe5106e7225571ac6ab3c4d0664a",
+          "rule_id": "B001",
+          "rule_version": "3.1",
+          "material_sha256": {
+            "mf2fc1e47aed77429889d3a2dc8cfc4f8": "d9d48ff0cb877e1ca27eff2582348d59a9b0f96d13b9b7655af57f285d69962e",
+            "m3c371aa118ecd6b1c6b65bcda16dc7cf": "81dcf2a2bb4ab31e7050f579e97a3c5872fa6e9c31f06cb49a2e549c61fe7b67"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "4cfce3b1cf74",
+      "rule_id": "B001",
+      "stratum": "B001",
+      "units": [
+        {
+          "audit_unit_id": "u9408e5d18fcf94aae8fe74c3b696eaba",
+          "rule_id": "B001",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m12a5e4dee75c3146613ae7b897a2a1b9": "c2ca495f8fe9b20cddfb98976329d24684353273c6388520c20bd13160f58e86",
+            "md5f51426d2820098e76d8e3d54c2f0c8": "f80064d189d9b4f32dc7bb54a7069267d657b8d4049946a4a9031e553ca2bfe0"
+          }
+        },
+        {
+          "audit_unit_id": "u589f46ba447ce26938d368c87122871a",
+          "rule_id": "B001",
+          "rule_version": "3.1",
+          "material_sha256": {
+            "m6a1b61b0991b57c0c6ccd1c456a0fc7c": "992b3635f4ad568b7ceffbf85d0d5288ab175c2df47230133d55f2d9382d1342",
+            "ma8611cb3f29ee1f588220cfcff39e29b": "e17f0d8afc93e9961b96122a08b68711993dac9386c55ba650cb4471cb2d9d3f"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "ba1220cde660",
+      "rule_id": "B001",
+      "stratum": "B001",
+      "units": [
+        {
+          "audit_unit_id": "u906c2da6d594aad38b8b41b9974af698",
+          "rule_id": "B001",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m3618ec1b3c39150f7f638f794b10cdca": "2824e30a7e0afdc8ff1b181983edaf176c555b8f9eeb9994ab9a4f4bb32fa70a",
+            "m13af5f6ff27c239b68f46ec615adfb08": "0372bac46ac9c8591b67a678291ed332922a04cd076ebe93f3131529700ecb58"
+          }
+        },
+        {
+          "audit_unit_id": "uc6adebe94d8dd1bbe360263760a4bdd0",
+          "rule_id": "B001",
+          "rule_version": "3.1",
+          "material_sha256": {
+            "m8b3d2dad1c529119c009dd02a46cec78": "84469c3fee128ed865d538e98817388328949fa79b7d426be34b53f973e26cc8",
+            "ma3811e7fc78172017eefb97029156f50": "b36ef748a0354836de47b449c156a6db4ce22c5a469f320ee90343d25d05fb3b"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "1e5127b74281",
+      "rule_id": "R005",
+      "stratum": "R005",
+      "units": [
+        {
+          "audit_unit_id": "uad647940352aa145a21fec18265ee486",
+          "rule_id": "R005",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m2af4db296430935c33b15ad1a8b66920": "d2eb7e072b7c316d9aeec177b9ab35427769ad94c5e9f3f24a0e1d17c04aebd7"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "aaef8e5d187a",
+      "rule_id": "R010",
+      "stratum": "R010",
+      "units": [
+        {
+          "audit_unit_id": "u724a4c3ba490ef18dce8647e3d42fa37",
+          "rule_id": "R010",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m8cc90e186ee8aeb0ae86a1d65b7daac0": "3d5e32d76f95f4ffa02d718324768342887f5906789ab79522e9ac8d924c6ddd"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "fc98b4f75cab",
+      "rule_id": "R010",
+      "stratum": "R010",
+      "units": [
+        {
+          "audit_unit_id": "ube0f8028a8a1ed021d3023191d788147",
+          "rule_id": "R010",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m687f4f0af6dc209ad43e0a0d61028d6c": "1e3652bef05fd605c983776a4049da3c35531c587ecdd54a3d422a54100012dd"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "246c60216660",
+      "rule_id": "R014",
+      "stratum": "R014",
+      "units": [
+        {
+          "audit_unit_id": "u5af0e1a688b053c4f078352d1960a948",
+          "rule_id": "R014",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m43595c285d2de404278fbd902cdafab4": "5c71e40bc54367ea72efe1e23cd369634e7376efb0fe419fc072a0997c42cdee"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "fdfd38ec6fb4",
+      "rule_id": "R014",
+      "stratum": "R014",
+      "units": [
+        {
+          "audit_unit_id": "ub8012080624938a19fe689f64c975e5d",
+          "rule_id": "R014",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mb071488148ebb5b3b0048094c4a7f8f7": "4037677738dd6f5fae5d13c5deeb53ffbb290d890dd651705a63069d63d1fa6a"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "d85f6e0f13cd",
+      "rule_id": "R021",
+      "stratum": "R021",
+      "units": [
+        {
+          "audit_unit_id": "udf8f1afde39ab803cc45b8e03023e683",
+          "rule_id": "R021",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mc814d5e991f33df5ce868028182c185a": "02d60dd58cab2b00796baac778dff514fa7fc10244f41100dbbee284a40e758a"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "d38958117aea",
+      "rule_id": "R026",
+      "stratum": "R026",
+      "units": [
+        {
+          "audit_unit_id": "u05baefb3f13f58475eb734209e13dcf2",
+          "rule_id": "R026",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m284586f6212c60c421565892db9c9c2a": "039ec7fc4d554f20812613782491a805038992d5e6f75949cf07e316fa1560a4"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "f8e936e08925",
+      "rule_id": "R026",
+      "stratum": "R026",
+      "units": [
+        {
+          "audit_unit_id": "uc7dd7e3b7d027feb69d162603fed912e",
+          "rule_id": "R026",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m04638829b9d4c94addbefb8f42371d3c": "785b3a75946775f2b39dd6116fc096930fa098caa2d34bb35a6a757fc64683f5"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "71d5821af7de",
+      "rule_id": "R035",
+      "stratum": "R035",
+      "units": [
+        {
+          "audit_unit_id": "u4681920aca631b890823a1ccc9cf268d",
+          "rule_id": "R035",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m8e598ba7d07396e6e4c2b42d26dfbe2d": "cbc4d17698f072499c1a7a2812307217667f347664b4d1b52abcd04b33ba5818"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "700043091718",
+      "rule_id": "R041",
+      "stratum": "R041",
+      "units": [
+        {
+          "audit_unit_id": "u408a4f8dea25cc64000d16aaea9e149f",
+          "rule_id": "R041",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "mc09f4014b0281b70042a46fef939071f": "75c55c4d98b2d42e9f3a701c1ee345ba661ed24cc3c4238c7620ccb739bda0ae",
+            "m0db0cc09f364a2aab1b27a7524cde39c": "854f38cc57fe9866a36d0fdcfc9475eac1ec7842ef27f7f7cf51a7237f80db32"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "2862039be9d7",
+      "rule_id": "R048",
+      "stratum": "R048",
+      "units": [
+        {
+          "audit_unit_id": "u5c3f07605bcf130f5e7c7b910dba8682",
+          "rule_id": "R048",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m1803ea72e1ef4c4b2efecea7f96ce671": "5ab3788e0059334c654fa37102b7666874393f2ce61525210672c33286f4630f"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "33c5f7262322",
+      "rule_id": "R050",
+      "stratum": "R050",
+      "units": [
+        {
+          "audit_unit_id": "uac91f4ce0dc62737d577c5fd11a7404d",
+          "rule_id": "R050",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m11afd9d901fb40e65077cdcfe99127bd": "b685d0b4ca88823280cd1cc133c1143ad8db0dea4f1241ecbcbcffc0a3bc7e7f"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "fc877c3e4209",
+      "rule_id": "R050",
+      "stratum": "R050:matrix",
+      "units": [
+        {
+          "audit_unit_id": "u39d21b031bea2aff8149b77526419171",
+          "rule_id": "R050",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m9c29930bbb2a4e0148e730cc3124e717": "79e0e320c3f48fcba8c7b41eeb4262120fb1d50a05e5893d228b663f741144fb"
+          }
+        }
+      ]
+    },
+    {
+      "group_id": "2a0645d072ed",
+      "rule_id": "R060",
+      "stratum": "R060",
+      "units": [
+        {
+          "audit_unit_id": "ub47be305bbb79d76267c663ac4492091",
+          "rule_id": "R060",
+          "rule_version": "3.0",
+          "material_sha256": {
+            "m1ef73a23542669f08a57b3ce2044adca": "8fe997742942dad467efb23b3da81406630796808fa2c4612766807bf1506c02",
+            "mb0cc61d1b4f0887b459c0cefb736cad9": "f199f46113386366dcb11f1021f29139ae7a1a04f0bc8c6cf7289fd09614601f"
+          }
+        }
+      ]
+    }
+  ],
+  "manifest_sha256": "d39e0a15f3dd5b26aac87a25b8286d8b8bc1ad87c1b21232657c9ec59d48a623"
+}

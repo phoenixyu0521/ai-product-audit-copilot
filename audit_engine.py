@@ -20,9 +20,16 @@ from typing import Any
 import cv2
 import numpy as np
 
+from advanced_rules import (
+    audit_advanced_rule,
+    detect_component_matrix,
+    detect_triangle_dot,
+    run_naive_baseline,
+)
 from step1_ocr_audit import (
     OCRLine,
     compare_model,
+    get_ocr_engine,
     load_image_exif_normalized,
     nfkc_strip,
     normalize_model,
@@ -32,6 +39,7 @@ from step1_ocr_audit import (
 DEFAULT_RULES_PATH = Path(__file__).resolve().parent / "rules.json"
 DECORATIVE_PREFIXES = ("包装资料", "证明文件", "档案", "运输记录", "批次备注", "练习资料")
 KV_SPLIT_RE = re.compile(r"[:：]\s*")
+_SCAN_MEM_CACHE: dict[tuple[str, int, int, str, str, int], "MaterialScan"] = {}
 
 
 @dataclass
@@ -46,6 +54,8 @@ class MaterialScan:
     label_boxes: list[list[float]] = field(default_factory=list)
     is_hang_tag_layout: bool = False
     has_tag_connector: bool = False
+    triangle_dot: dict[str, Any] = field(default_factory=dict)
+    matrix: dict[str, Any] = field(default_factory=dict)
 
 
 def load_rules_config(rules_path: Path = DEFAULT_RULES_PATH) -> dict[str, Any]:
@@ -177,15 +187,20 @@ def scan_material_image(
     material_id: str,
     role: str,
     page_index: int = 1,
+    use_cache: bool = True,
 ) -> MaterialScan:
     """扫描单张图片，在入口即统一输出归一化 xyxy 坐标（契约 2）。"""
-    from rapidocr_onnxruntime import RapidOCR
+    resolved = image_path.resolve()
+    stat = resolved.stat()
+    cache_key = (str(resolved), stat.st_mtime_ns, stat.st_size, material_id, role, page_index)
+    if use_cache and cache_key in _SCAN_MEM_CACHE:
+        return _SCAN_MEM_CACHE[cache_key]
 
-    pil_img = load_image_exif_normalized(image_path)
+    pil_img = load_image_exif_normalized(resolved)
     w, h = pil_img.size
     rgb = np.array(pil_img)
 
-    ocr = RapidOCR()
+    ocr = get_ocr_engine()
     raw_res, _ = ocr(rgb)
     lines: list[OCRLine] = []
     for quad, text, score in raw_res or []:
@@ -201,8 +216,10 @@ def scan_material_image(
     occ_boxes = detect_gray_occlusion_boxes(rgb)
     label_boxes = _detect_white_label_boxes(rgb)
     is_tag, has_conn = _detect_hang_tag(rgb, lines, label_boxes)
+    tri_dot = detect_triangle_dot(rgb) if len(lines) <= 2 else {}
+    matrix_info = detect_component_matrix(rgb, lines)
 
-    return MaterialScan(
+    scan = MaterialScan(
         material_id=material_id,
         role=role,
         page_index=page_index,
@@ -211,7 +228,12 @@ def scan_material_image(
         label_boxes=label_boxes,
         is_hang_tag_layout=is_tag,
         has_tag_connector=has_conn,
+        triangle_dot=tri_dot,
+        matrix=matrix_info,
     )
+    if use_cache:
+        _SCAN_MEM_CACHE[cache_key] = scan
+    return scan
 
 
 def _match_occlusion(line: OCRLine, occ_boxes: list[list[float]]) -> list[float] | None:
@@ -563,6 +585,25 @@ def audit_b001(
     }
 
 
+def audit_task(
+    task: dict[str, Any],
+    scans: list[MaterialScan],
+    rules_cfg: dict[str, Any] | None = None,
+    override_version: str | None = None,
+) -> dict[str, Any]:
+    """统一规则调度入口：B001 走配置化版本引擎，R005–R060 走进阶规则判定器。"""
+    cfg = rules_cfg or load_rules_config()
+    rid = task["rule_id"]
+    version = override_version or str(task["rule_version"])
+    if rid == "B001":
+        rule_key = f"B001@{version}"
+        if rule_key not in cfg["rules"]:
+            raise ValueError(f"rules.json 未配置 {rule_key}")
+        form_meta = {**(task.get("metadata") or {}), "review_date": task.get("review_date"), "rule_version": version}
+        return audit_b001(form_meta, scans, cfg["rules"][rule_key])
+    return audit_advanced_rule(task, scans, _parse_fields, parse_iso_date)
+
+
 def run_unit_from_dataset(
     unit_id: str,
     dataset_inputs_jsonl: Path,
@@ -575,19 +616,13 @@ def run_unit_from_dataset(
     if task is None:
         raise ValueError(f"未找到 audit_unit_id={unit_id}")
 
-    version = override_version or str(task["rule_version"])
     cfg = load_rules_config(rules_path)
-    rule_key = f"{task['rule_id']}@{version}"
-    if rule_key not in cfg["rules"]:
-        raise ValueError(f"rules.json 未配置 {rule_key}")
-
-    form_meta = {**task["metadata"], "review_date": task["review_date"], "rule_version": version}
     base_dir = dataset_inputs_jsonl.parent
     scans = [
         scan_material_image(base_dir / m["relative_path"], m["material_id"], m["role"], int(m["page_index"]))
         for m in task["materials"]
     ]
-    return audit_b001(form_meta, scans, cfg["rules"][rule_key])
+    return audit_task(task, scans, cfg, override_version=override_version)
 
 
 if __name__ == "__main__":
