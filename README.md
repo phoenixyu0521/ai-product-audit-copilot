@@ -4,7 +4,7 @@
 ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688)
 ![RapidOCR](https://img.shields.io/badge/OCR-RapidOCR_CPU-orange)
 ![SQLite](https://img.shields.io/badge/Audit_DB-SQLite_WAL-lightgrey)
-![CI](https://img.shields.io/badge/CI-GitHub_Actions_50_tests-brightgreen)
+![CI](https://img.shields.io/badge/CI-GitHub_Actions_53_tests-brightgreen)
 
 > **定位与边界**：面向电商上架场景的 **包装标签一致性预审辅助工具**（辅助人工预审，**不构成正式法律/合规判定**）。全部评测基于公开合成教学集（64 条单元 / 93 张唯一 PNG，作者指定参考标签），报告指标均为「相对参考标签的一致率」，不代表真实摄影场景泛化效果。
 
@@ -58,6 +58,8 @@ flowchart LR
 - **视觉定位 IoU 冒烟验证（Smoke Test, n=3）**：**3/3 通过**（IoU：`0.6958`、`0.6480`、`0.6433`，阈值 `>= 0.50`）
 - **全口径二维 ROI 敏感性（情景假设，2026-12-12 取价）**：扣除 5% 抽检、假定 2% × 3x 误判返工后，在人工单价 `¥0.30–0.80/单` × 情景机审率 `60%–90%` 下，纯本地净变动降本 **`52.7%–79.8%`**（月固定成本 ¥1,500 对应盈亏平衡 `2,349–9,482 单/月`）；叠加 15% VLM 兜底后为 `52.0%–79.6%`。
 
+> **当前开放范围边界**：Web 工作台当前仅开放 `B001@3.0/3.1` 交互，其余 10 条规则通过引擎与 CI 评测覆盖；`vlm_client.py` 为独立预留模块、暂未接入 Web 接口。
+
 > 完整统计口径、混淆归因与 ROI 双模式矩阵见 [docs/eval_report.md](docs/eval_report.md)。
 
 ---
@@ -87,12 +89,12 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python server.py
 # 浏览器打开 http://127.0.0.1:8000
 
-# 3. 运行全量自动化测试与 CI 回归门禁（50 项用例）
+# 3. 运行全量自动化测试与 CI 回归门禁（53 项用例）
 .\.venv\Scripts\python -m pytest -v tests/
 ```
 
 - **可选接入真实 VLM**：复制 `.env.example` 为 `.env`，填入 `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `VLM_MODEL` 后即可启用 `vlm_client.py`；未配置时自动零费用离线运行。
-- **可选挂载本地 O2 公开数据集**：在 `.env` 设置 `AUDIT_DATASET_ROOT`（默认 `data/o2_public`），前端快捷示例会自动切换为本地真图。
+- **可选挂载本地 O2 公开数据集**：启动前设置环境变量 `AUDIT_DATASET_ROOT`（PowerShell 示例：`$env:AUDIT_DATASET_ROOT = "D:\path\to\o2_public"`；未设置时默认 `data/o2_public`），服务端自动拼接 `03_公开开发集` 并将前端快捷示例切换为本地真图。
 
 ---
 

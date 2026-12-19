@@ -14,6 +14,40 @@
     unknown: "适用性未知",
   };
 
+  const FIELD_LABELS = {
+    package_image: "包装实拍图",
+    certificate_image: "关联证明文件",
+    rule_id: "规则 ID",
+    rule_version: "规则版本",
+    market: "市场",
+    category: "品类",
+    power_mode: "供电方式",
+    declared_model: "申报型号",
+    package_longest_edge_mm: "包装最长边 (mm)",
+    review_date: "审核基准日",
+    override_label: "改判结论",
+    operator: "操作人",
+    reason: "改判理由",
+  };
+
+  function formatApiError(detail, status) {
+    if (typeof detail === "string" && detail.trim()) return detail;
+    if (Array.isArray(detail) && detail.length > 0) {
+      return detail
+        .map((item) => {
+          if (typeof item === "string") return item;
+          const loc = Array.isArray(item.loc) ? item.loc[item.loc.length - 1] : "";
+          const fieldName = FIELD_LABELS[loc] || loc || "表单字段";
+          const msg = item.msg || "格式不正确";
+          if (/field required/i.test(msg)) return `${fieldName} 不能为空`;
+          if (/valid number/i.test(msg)) return `${fieldName} 必须为有效数字`;
+          return `${fieldName}：${msg}`;
+        })
+        .join("；");
+    }
+    return `请求失败 (HTTP ${status})`;
+  }
+
   const state = {
     packageFile: null,
     certFile: null,
@@ -304,19 +338,40 @@
     $("btn-zoom").textContent = state.zoomMode === "fit" ? "缩放：适配" : "缩放：100%";
 
     const meta = getImageMetaForTab(state.activeTab, run);
+    const subEl = emptyEl.querySelector(".canvas-empty-sub");
     if (!run || !meta) {
       wrapEl.classList.add("hidden");
       emptyEl.classList.remove("hidden");
-      emptyEl.querySelector(".canvas-empty-title").textContent =
-        run && state.activeTab === "certificate_pages" ? "本单未上传关联证明页" : "暂无审核图像";
+      if (run && state.activeTab === "certificate_pages") {
+        emptyEl.querySelector(".canvas-empty-title").textContent = "本单未上传关联证明页";
+        if (subEl) subEl.textContent = "本单未上传关联证明页";
+      } else {
+        emptyEl.querySelector(".canvas-empty-title").textContent = "暂无审核图像";
+        if (subEl) subEl.textContent = "提交审单或点击历史记录后，此处将按归一化 xyxy 坐标绘制 OCR 证据框。";
+      }
       return;
     }
 
     emptyEl.classList.add("hidden");
     wrapEl.classList.remove("hidden");
     if (imgEl.getAttribute("src") !== meta.url) {
-      imgEl.onload = () => drawBboxOverlay();
+      imgEl.onload = () => {
+        emptyEl.classList.add("hidden");
+        wrapEl.classList.remove("hidden");
+        drawBboxOverlay();
+      };
+      imgEl.onerror = () => {
+        wrapEl.classList.add("hidden");
+        emptyEl.classList.remove("hidden");
+        emptyEl.querySelector(".canvas-empty-title").textContent = "图像加载失败（可能已过期清理）";
+        if (subEl) subEl.textContent = "上传图片默认保留 7 天并在服务启动时自动清理，请重新上传审单。";
+      };
       imgEl.src = meta.url;
+    } else if (imgEl.complete && !imgEl.naturalWidth) {
+      wrapEl.classList.add("hidden");
+      emptyEl.classList.remove("hidden");
+      emptyEl.querySelector(".canvas-empty-title").textContent = "图像加载失败（可能已过期清理）";
+      if (subEl) subEl.textContent = "上传图片默认保留 7 天并在服务启动时自动清理，请重新上传审单。";
     } else {
       drawBboxOverlay();
     }
@@ -447,6 +502,7 @@
     renderEvidenceList(run);
     renderTraceSteps(run);
     renderOverrides(run);
+    $("ov-reason").value = "";
     showError($("override-error"), "");
     $("override-ok").classList.add("hidden");
   }
@@ -473,9 +529,10 @@
       tbody.innerHTML = items
         .map((it) => {
           const isActive = state.currentRun && state.currentRun.run_id === it.run_id;
+          const ovLabelText = LABEL_TEXT[it.latest_override_label] || it.latest_override_label;
           const ovText =
             it.override_count > 0
-              ? `${it.override_count} 条 (最新: ${escapeHtml(it.latest_override_label)})`
+              ? `${it.override_count} 条 (最新: ${escapeHtml(ovLabelText)})`
               : "无";
           return `
             <tr class="clickable${isActive ? " row-active" : ""}" data-run-id="${escapeHtml(it.run_id)}">
@@ -483,7 +540,7 @@
               <td class="mono">${escapeHtml(it.run_id)}</td>
               <td class="mono">${escapeHtml(it.form_meta?.declared_model || "—")} · ${escapeHtml(it.form_meta?.package_longest_edge_mm ?? "—")}mm</td>
               <td class="mono">${escapeHtml(it.rule_id)}@${escapeHtml(it.rule_version)}</td>
-              <td><span class="${badgeClass(it.label)}">${escapeHtml(it.label)}</span></td>
+              <td><span class="${badgeClass(it.label)}">${escapeHtml(LABEL_TEXT[it.label] || it.label)}</span></td>
               <td>${ovText}</td>
               <td class="mono tabular">${Number(it.latency_ms || 0).toFixed(1)} ms</td>
             </tr>
@@ -497,7 +554,9 @@
           if (r.ok) {
             const detail = await r.json();
             renderRun(detail);
-            loadHistory();
+            tbody.querySelectorAll("tr.clickable").forEach((row) => {
+              row.classList.toggle("row-active", row === tr);
+            });
           }
         });
       });
@@ -529,9 +588,9 @@
           const flip = it.impact_direction !== "unchanged";
           const dirText =
             it.impact_direction === "pass_to_reject"
-              ? "通过 → 驳回"
+              ? `基线 ${pv.baseline_threshold_mm}mm(pass) → ${pv.threshold_mm}mm(reject)`
               : it.impact_direction === "reject_to_pass"
-              ? "驳回 → 通过"
+              ? `基线 ${pv.baseline_threshold_mm}mm(reject) → ${pv.threshold_mm}mm(pass)`
               : "不变";
           return `
             <tr class="${flip ? "row-flip" : ""}">
@@ -608,6 +667,8 @@
         state.selectedEvidenceIdx = hit.idx;
         renderEvidenceList(run);
         drawBboxOverlay();
+        const activeItem = $("evidence-list").querySelector(`.ev-item[data-ev-idx="${hit.idx}"]`);
+        if (activeItem) activeItem.scrollIntoView({ block: "nearest" });
       }
     });
 
@@ -652,8 +713,8 @@
       submitBtn.textContent = "正在预审…";
       try {
         const res = await fetch("/api/audit", { method: "POST", body: fd });
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload.detail || `审核失败 (HTTP ${res.status})`);
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(formatApiError(payload.detail, res.status));
         renderRun(payload);
         await Promise.all([loadHistory(), refreshCounterfactual($("cf-slider").value)]);
       } catch (err) {
@@ -692,8 +753,8 @@
             body: JSON.stringify(body),
           }
         );
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || `改判失败 (HTTP ${res.status})`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(formatApiError(data.detail, res.status));
         $("ov-reason").value = "";
         $("override-ok").textContent = `已追加改判记录 ${data.override_id}（原始机审结论保持 ${data.original_label} 不变）`;
         $("override-ok").classList.remove("hidden");
@@ -713,9 +774,11 @@
 
     $("btn-refresh-history").addEventListener("click", loadHistory);
 
-    // 反事实灰度阈值滑块（防抖 120ms）
+    // 反事实灰度阈值滑块（立即更新显示值，防抖 120ms 拉接口）
     $("cf-slider").addEventListener("input", (e) => {
       const val = e.target.value;
+      const strongEl = $("cf-stats").querySelector("strong");
+      if (strongEl) strongEl.textContent = `${val} mm`;
       clearTimeout(state.cfTimer);
       state.cfTimer = setTimeout(() => refreshCounterfactual(val), 120);
     });

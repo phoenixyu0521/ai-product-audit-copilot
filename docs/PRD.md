@@ -45,6 +45,7 @@
 - **折叠式人工改判抽屉（默认收起）**：只追加写入 `override_label / operator / reason / rule_version / rules_sha256 / created_at`，显式隔离机器指标。
 - **底部只读反事实预览带**：`60–120mm` 阈值滑块（标出 `80mm` 与 `100mm` 刻度），防抖调用 `/api/preview/threshold`，高亮 `[80,100)mm` 附签件影响方向，不改正式规则、不写库。
 - **可选 VLM 兜底扩展**：`vlm_client.py` 预留 OpenAI 兼容接口；无 Key 零费用离线运行，填 `.env` Key 后可补跑对比。
+- **当前开放范围边界**：Web 工作台当前仅开放 `B001@3.0/3.1` 交互，其余 10 条规则通过引擎与 CI 评测覆盖；`vlm_client.py` 为独立预留模块、暂未接入 Web 接口。
 
 ## 5. 安全与治理非功能需求
 
